@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700&family=Manrope:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef6f0;font:17px/1.5 Manrope,system-ui,sans-serif;color:#0f2418}
+.card{width:1200px;padding:48px 52px 40px;background:#eef6f0}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-bottom:28px}
+h1{font:700 38px/1.12 Unbounded,sans-serif;letter-spacing:-.02em;margin:0;max-width:760px}
+.sub{margin-top:10px;color:#4b5f53;font-size:18px}
+.logo{font:700 16px Unbounded,sans-serif;letter-spacing:.06em;background:#0b5a33;color:#fff;border-radius:12px;padding:12px 16px;white-space:nowrap}
+.logo span{color:#ffd23f}
+table{width:100%;border-collapse:separate;border-spacing:0 12px}
+th{text-align:left;font-size:14px;font-weight:800;color:#4b5f53;padding:0 22px}
+td{background:#fff;padding:22px;vertical-align:middle}
+td:first-child{border-radius:18px 0 0 18px;width:31%}
+td:last-child{border-radius:0 18px 18px 0;width:37%}
+td.t .w{display:flex;gap:16px;align-items:center}
+.n{flex:none;width:44px;height:44px;border-radius:12px;background:#0b5a33;color:#ffd23f;display:grid;place-items:center;font:700 17px Unbounded,sans-serif}
+.t b{font:600 19px/1.25 Unbounded,sans-serif;letter-spacing:-.01em}
+.badge{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:16px;border-radius:999px;padding:7px 14px;white-space:nowrap}
+.badge i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal;font-size:13px}
+.full{background:#dcefe3;color:#0b5a33}.full i{background:#12804a}
+.part{background:#fff1c2;color:#5c4a00}.part i{background:#d4a300}
+.what{margin-top:8px;font-size:16px;color:#0f2418;font-weight:600}
+.lim{font-size:16px;color:#33443a}
+.lim .k{display:block;font-size:13px;font-weight:800;color:#8a6a00;margin-bottom:2px}
+.lim .k.d{color:#0b5a33}
+.foot{display:flex;justify-content:space-between;gap:20px;margin-top:14px;color:#4b5f53;font-size:15px}
+.foot b{color:#0f2418}
+</style></head><body>
+<div class="card">
+  <div class="top">
+    <div>
+      <h1>Ваші чотири задачі: що ми можемо зробити</h1>
+      <div class="sub">«Квара», «Фундук», «Ринг» · відповідь Sinaptic AI</div>
+    </div>
+    <div class="logo">SINAPTIC <span>AI</span></div>
+  </div>
+  <table>
+    <thead><tr><th>Задача</th><th>Що можемо</th><th>Що потрібно / де межа</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="t"><div class="w"><span class="n">1</span><b>Залишки акційних і звичайних товарів</b></div></td>
+        <td><span class="badge full"><i>✓</i>Так, повністю</span><div class="what">Попереджаємо, де товару не вистачить на акцію, і де лишився зайвий запас.</div></td>
+        <td class="lim"><span class="k d">Потрібно</span>Щоденні дані по кожному магазину і календар акцій</td>
+      </tr>
+      <tr>
+        <td class="t"><div class="w"><span class="n">2</span><b>Поставки й постачальники</b></div></td>
+        <td><span class="badge full"><i>✓</i>Так, повністю</span><div class="what">Щоранку бачимо недовози і запізнення, щомісяця даємо рейтинг постачальників.</div></td>
+        <td class="lim"><span class="k d">Потрібно</span>Замовлення постачальникам і прихідні накладні</td>
+      </tr>
+      <tr>
+        <td class="t"><div class="w"><span class="n">3</span><b>Товар є, але не на вітрині</b></div></td>
+        <td><span class="badge part"><i>!</i>Виявляємо за сигналом</span><div class="what">Помічаємо товар із залишком, але без продажів, і просимо магазин перевірити полицю з фото.</div></td>
+        <td class="lim"><span class="k">Межа</span>Полицю бачимо лише через фото від магазину</td>
+      </tr>
+      <tr>
+        <td class="t"><div class="w"><span class="n">4</span><b>Крадіжки і нестачі</b></div></td>
+        <td><span class="badge part"><i>!</i>Показуємо, де перевірити</span><div class="what">Щодня даємо магазину короткий список товарів для перерахунку і бачимо, де розбіжності повторюються.</div></td>
+        <td class="lim"><span class="k">Межа</span>Не доводимо крадіжку і не називаємо винних: рішення ухвалює керівник</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="foot"><span>Наступний крок: <b>зустріч і перевірка даних на 5–8 магазинах і РЦ</b></span><span>Сергій Полонський · +380 67 716 22 24</span></div>
+</div>
+</body></html>
