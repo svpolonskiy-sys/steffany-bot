@@ -307,6 +307,69 @@ footer.band{padding-block:24px calc(24px + env(safe-area-inset-bottom,0px))}
 .rv.in{opacity:1;transform:none}
 .no-js .rv{opacity:1;transform:none}
 
+
+/* ===== motion ===== */
+.hero{padding-bottom:calc(clamp(48px,6vw,96px) + 96px)}
+.hero .wrap{position:relative;z-index:1}
+.net{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.strip{position:absolute;left:max(5vw,16px);right:max(5vw,16px);bottom:18px;z-index:1;display:flex;justify-content:space-between;font-size:12.5px;color:#a9cdb6;pointer-events:none}
+.rcpt{animation:printin 1.4s cubic-bezier(.3,.7,.3,1) both}
+@keyframes printin{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 -40px 0)}}
+.rcpt.ping{box-shadow:0 2px 0 rgba(0,0,0,.08),0 24px 50px -20px rgba(0,0,0,.55),0 0 0 3px rgba(255,210,63,.55)}
+.live{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:#0b6b3c;font-weight:700}
+.live i{width:8px;height:8px;border-radius:50%;background:#12804a;animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.2}}
+.rl .v.bump{animation:bump .5s ease}
+@keyframes bump{40%{transform:scale(1.25);color:#12804a}}
+
+.mini{height:96px;border-radius:14px;background:var(--soft);overflow:hidden;position:relative;font-family:var(--mono);font-size:12.5px}
+.tape{position:absolute;inset:0 12px auto;animation:tape 9s linear infinite}
+.tape div{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dotted var(--line);color:var(--mut)}
+@keyframes tape{to{transform:translateY(-50%)}}
+.mini::after{content:"";position:absolute;inset:0;background:linear-gradient(var(--soft),transparent 30%,transparent 70%,var(--soft));pointer-events:none}
+.files{display:grid;gap:6px;padding:10px 12px}
+.files span{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 8px;color:var(--mut);animation:fl 4.5s infinite}
+.files span:nth-child(2){animation-delay:1.5s}.files span:nth-child(3){animation-delay:3s}
+.files span::before{content:"";width:10px;height:12px;border-radius:2px;background:#12804a;opacity:.7}
+@keyframes fl{0%,20%{border-color:var(--g);color:var(--ink);transform:translateX(6px)}34%,100%{border-color:var(--line);color:var(--mut);transform:none}}
+.chat{position:absolute;inset:auto 10px 8px;display:flex;flex-direction:column;gap:5px;font-family:var(--txt);font-size:12.5px;animation:chat 10s steps(1) infinite}
+.chat span{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px 9px;white-space:nowrap}
+.chat span.me{align-self:flex-end;background:#7360f2;color:#fff;border-color:#7360f2}
+.chatw{position:absolute;inset:0}
+.chatw .chat{animation:none;transition:transform .6s ease}
+
+.core::before,.core::after{content:"";position:absolute;inset:-6%;border-radius:50%;border:2px solid var(--g);opacity:0;animation:ring 3.2s ease-out infinite}
+.core::after{animation-delay:1.6s}
+@keyframes ring{0%{transform:scale(.92);opacity:.55}100%{transform:scale(1.28);opacity:0}}
+.out{transition:background .4s,transform .4s,border-color .4s}
+.out.on{background:color-mix(in srgb,var(--tag) 22%,var(--card));transform:translateX(-6px)}
+.node i{animation:send 2.8s ease-in-out infinite}
+.node:nth-of-type(2) i{animation-delay:.4s}.node:nth-of-type(3) i{animation-delay:.8s}.node:nth-of-type(4) i{animation-delay:1.2s}.node:nth-of-type(5) i{animation-delay:1.6s}.node:nth-of-type(6) i{animation-delay:2s}
+@keyframes send{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--g) 50%,transparent)}50%{box-shadow:0 0 0 7px transparent}}
+.arrow{animation:fall 1.4s ease-in-out infinite}
+@keyframes fall{0%{transform:translateY(-6px);opacity:.3}60%{transform:translateY(6px);opacity:1}100%{transform:translateY(10px);opacity:0}}
+.st::after{background:repeating-linear-gradient(90deg,var(--g) 0 10px,transparent 10px 20px);opacity:.5;background-size:40px 2px;animation:dash 1.2s linear infinite}
+@keyframes dash{to{background-position:40px 0}}
+
+.parcels{position:relative;height:0}
+.parcel{position:absolute;width:16px;height:14px;border-radius:3px;background:var(--tag);border:2px solid #b38f00;left:30%;top:-58px;opacity:0}
+.tr.go .parcel{animation:move 1.1s ease-in-out forwards}
+.tr.go .parcel:nth-child(2){animation-delay:.18s}.tr.go .parcel:nth-child(3){animation-delay:.36s}
+@keyframes move{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(-40px,50px)}}
+
+.trackbar{height:6px;border-radius:6px;background:var(--line);margin:22px 0 0;position:relative;overflow:visible}
+.trackbar b{position:absolute;inset:0 auto 0 0;width:0;border-radius:6px;background:var(--g);transition:width 1.8s linear}
+.trackbar i{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--tag);border:3px solid var(--gd);left:0;transition:left 1.8s linear}
+.tk .bx{transition:transform .4s,box-shadow .4s,border-color .4s}
+.tk.on .bx{transform:translateY(-6px);box-shadow:0 14px 30px -16px rgba(11,90,51,.5);border-color:var(--g)}
+.tk .stamp{opacity:.25;transition:opacity .3s,transform .3s}
+.tk.ok.on .stamp{opacity:1;transform:rotate(-3deg) scale(1.08)}
+@media(max-width:720px){.trackbar{display:none}.strip{display:none}.hero{padding-bottom:calc(48px + 70px)}}
+@media(prefers-reduced-motion:reduce){
+.rcpt,.tape,.files span,.core::before,.core::after,.node i,.arrow,.st::after{animation:none}
+.rcpt{clip-path:none}
+}
+
 @media(max-width:1100px){
 .top nav{display:none}
 .top .pill{margin-left:auto}
@@ -385,7 +448,8 @@ html{scroll-behavior:auto}
 <main id="top">
 
 <!-- HERO -->
-<section class="band hero">
+<section class="band hero" id="hero">
+  <canvas class="net" id="net" aria-hidden="true"></canvas>
   <div class="wrap">
     <div>
       <h1>Цифровий операційний директор</h1>
@@ -401,24 +465,26 @@ html{scroll-behavior:auto}
         <div class="br"><b>20</b><span><i style="background:#ff8a7e"></i>«Ринг»</span></div>
         <div class="br"><b>1</b><span><i style="background:#ffd23f"></i>розподільчий центр</span></div>
       </div>
-      <small>Кількість магазинів за відкритими даними на кінець І кварталу 2025 року.</small>
+      <small>Магазинів за відкритими даними, І квартал 2025 року</small>
     </div>
 
     <div class="rcpt" aria-label="Приклад ранкового звіту цифрового операційного директора">
       <div class="rh">
         <b>РАНКОВИЙ ЗВІТ · 08:00</b>
         <div>для власника · вся мережа</div>
+        <div class="live"><i></i><span id="lv">дані надходять</span></div>
       </div>
       <div class="rl" style="animation-delay:.2s"><span class="k">Бракує товару</span><span class="v r">3 магаз.</span><span class="d">Можна перемістити з 2 магазинів поруч</span></div>
       <div class="rl" style="animation-delay:.45s"><span class="k">Поставка запізнюється</span><span class="v r">+1 день</span><span class="d">Молочна група · зачіпає 6 магазинів</span></div>
       <div class="rl" style="animation-delay:.7s"><span class="k">Строк спливає ≤ 3 дні</span><span class="v">210 од.</span><span class="d">4 магазини · варто вирішити сьогодні</span></div>
-      <div class="rl" style="animation-delay:.95s"><span class="k">Платежі до п'ятниці</span><span class="v">1,2 млн</span><span class="d">Доступно зараз 0,9 млн · очікуємо 0,4 млн</span></div>
-      <div class="rl" style="animation-delay:1.2s"><span class="k">Доручення вчора</span><span class="v g">14 з 17</span><span class="d">3 не виконано · відповідальні відомі</span></div>
+      <div class="rl" style="animation-delay:.95s"><span class="k">Платежі цього тижня</span><span class="v">9</span><span class="d">2 прострочені · потрібна черговість</span></div>
+      <div class="rl" style="animation-delay:1.2s"><span class="k">Доручення вчора</span><span class="v g" id="done">14 з 17</span><span class="d">3 не виконано · відповідальні відомі</span></div>
       <div class="rt"><span>Чекає вашого рішення</span><span>2 питання</span></div>
       <div class="bar" aria-hidden="true"></div>
       <div class="rf">Демонстраційні дані, не показники мережі</div>
     </div>
   </div>
+  <div class="strip" aria-hidden="true"><span>80 магазинів · РЦ · 1С · таблиці · Viber</span><span>дані стікаються в один звіт</span></div>
 </section>
 
 <!-- NOW -->
@@ -431,6 +497,7 @@ html{scroll-behavior:auto}
     <div class="now">
       <div class="src rv">
         <div class="ic" style="background:#d6402b">1С</div>
+        <div class="mini" aria-hidden="true"><div class="tape"><div><span>Реалізація</span><span>№ 4812</span></div><div><span>Залишки РЦ</span><span>оновити</span></div><div><span>Оплата пост.</span><span>№ 0931</span></div><div><span>Повернення</span><span>№ 117</span></div><div><span>Переміщення</span><span>№ 2204</span></div><div><span>Акт звірки</span><span>чекає</span></div><div><span>Реалізація</span><span>№ 4812</span></div><div><span>Залишки РЦ</span><span>оновити</span></div><div><span>Оплата пост.</span><span>№ 0931</span></div><div><span>Повернення</span><span>№ 117</span></div><div><span>Переміщення</span><span>№ 2204</span></div><div><span>Акт звірки</span><span>чекає</span></div></div></div>
         <h3>1С Бухгалтерія</h3>
         <p>Продажі, залишки, борги, платежі. Точні цифри, але щоб побачити картину, їх треба вивантажити і звести.</p>
         <p class="pain">Відповідь є, але її треба чекати.</p>
@@ -439,6 +506,7 @@ html{scroll-behavior:auto}
         <div class="ic" style="background:#12804a">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
         </div>
+        <div class="mini" aria-hidden="true"><div class="files"><span>Звіт_магазини.xlsx</span><span>Звіт_магазини_нове.xlsx</span><span>Звіт_фінал_2.xlsx</span></div></div>
         <h3>Таблиці</h3>
         <p>Плани, замовлення, звіти магазинів. Кожен підрозділ веде свої, у кожного своя версія.</p>
         <p class="pain">Яка з таблиць остання і правильна?</p>
@@ -447,6 +515,7 @@ html{scroll-behavior:auto}
         <div class="ic" style="background:#7360f2">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
         </div>
+        <div class="mini" aria-hidden="true"><div class="chatw" id="vb"></div></div>
         <h3>Viber-чати</h3>
         <p>Тут домовляються, повідомляють про нестачу, затримки й «зроблено». Але повідомлення швидко тонуть у стрічці.</p>
         <p class="pain">Хто що пообіцяв і чи зробив?</p>
@@ -460,25 +529,6 @@ html{scroll-behavior:auto}
   </div>
 </section>
 
-<!-- SCALE -->
-<section class="band soft" id="scale">
-  <div class="wrap">
-    <div class="head2 rv">
-      <h2>Масштаб, де ручне зведення вже не встигає</h2>
-      <p class="lead">Три мережі, десятки міст і сіл, склад, постачальники й кілька компаній. Чим більше точок, тим дорожче кожне запізнення з рішенням.</p>
-    </div>
-    <div class="scale rv">
-      <div class="sc"><b>80</b><span>магазинів трьох мереж, кінець І кв. 2025</span></div>
-      <div class="sc"><b>3</b><span>мережі: «Квара», «Фундук», «Ринг»</span></div>
-      <div class="sc"><b class="nw">1,35 млрд</b><span>грн доходу ПП «Бролія» за 2025 рік</span></div>
-      <div class="sc"><b>≈1%</b><span>чиста рентабельність ПП «Бролія» за 2025 рік</span></div>
-    </div>
-    <div class="scnote rv">
-      <p>Коли з кожної гривні виручки лишається близько копійки прибутку, вчасно помічений дефіцит, зайвий запас чи прострочений платіж мають пряму ціну.</p>
-      <small>Джерела: відкриті дані Опендатабот (ПП «Бролія», ЄДРПОУ 43517850), All Retail (кількість магазинів). Дохід і прибуток стосуються лише ПП «Бролія», не всієї групи.</small>
-    </div>
-  </div>
-</section>
 
 <!-- HOW -->
 <section class="band" id="how">
@@ -554,7 +604,6 @@ html{scroll-behavior:auto}
       <article class="card rv"><span class="tg">Гроші</span><p class="cq">«Чи вистачить грошей на платежі цього тижня?»</p><p>Показує гроші, які вже є, окремо від тих, що лише очікуються. Заздалегідь попереджає про можливу нестачу.</p><p class="gain"><b>Користь:</b> час домовитись, а не гасити пожежу в п'ятницю.</p></article>
       <article class="card rv"><span class="tg">Доручення</span><p class="cq">«Ми домовились. Це зробили?»</p><p>Кожне рішення отримує відповідального і строк. Система нагадує сама і перевіряє результат у даних.</p><p class="gain"><b>Користь:</b> менше повторних дзвінків, видно все незакрите.</p></article>
     </div>
-    <p class="extra rv">Далі, після погодження джерел, можна додати маржу і витрати по магазинах, звірку кас із надходженнями, знижки та повернення.</p>
   </div>
 </section>
 
@@ -591,17 +640,10 @@ html{scroll-behavior:auto}
           </div>
           <div class="trrow"><b>Магазин А</b><div class="trk"><div class="fill" id="fa" style="background:var(--g)"></div></div><span class="days" id="da"></span></div>
           <div class="trrow"><b>Магазин Б</b><div class="trk"><div class="fill" id="fb" style="background:var(--red)"></div></div><span class="days r" id="db"></span></div>
+          <div class="parcels" aria-hidden="true"><span class="parcel"></span><span class="parcel"></span><span class="parcel"></span></div>
           <p class="trnote" id="tn"></p>
         </div>
-        <div class="pay rv">
-          <h3 style="font-size:18px;margin-bottom:8px">Приклад: платіж у п'ятницю</h3>
-          <div class="payrow"><span>Погоджений платіж постачальнику</span><b>180 000 грн</b></div>
-          <div class="payrow"><span>Гроші, які є зараз</span><b>120 000 грн</b></div>
-          <div class="payrow"><span>Очікуємо, але ще не отримали</span><b>90 000 грн</b></div>
-          <div class="payrow t"><span>Не вистачає без очікуваних грошей</span><b>60 000 грн</b></div>
-          <p class="trnote">Фінансовий директор отримує питання заздалегідь: перевірити надходження, знайти джерело або домовитись про інший строк. Платіж робить людина. <span class="demo">Демо</span></p>
-        </div>
-      </div>
+       </div>
     </div>
   </div>
 </section>
@@ -619,6 +661,7 @@ html{scroll-behavior:auto}
       <div class="tk rv"><div class="bx"><span class="no">3 · Виконання</span><b>«Відправили» у Viber</b><p>Система фіксує відповідь, але ще не закриває задачу.</p><div class="msg">Статус: відправлено, чекаємо підтвердження</div></div></div>
       <div class="tk ok rv"><div class="bx"><span class="no">4 · Результат</span><b>Підтверджено даними</b><p>Магазин Б прийняв товар, залишок в обліку оновився.</p><span class="stamp">ВИКОНАНО</span></div></div>
     </div>
+    <div class="trackbar" aria-hidden="true"><b id="tb"></b><i id="ti"></i></div>
     <div class="diff rv">
       <div><b>«Готово» в чаті</b>Це лише слова. Раніше на цьому все закінчувалось, і ніхто не знав, чи справді зроблено.</div>
       <div><b>Підтверджений результат</b>Задача закривається, коли зміну видно в даних: товар прийнято, оплату проведено, залишок оновився.</div>
@@ -684,29 +727,9 @@ html{scroll-behavior:auto}
           <div class="rd rv"><b>Робота в щоденному режимі</b><span>Ранкові звіти, питання, задачі й нагадування.</span></div>
           <div class="rd rv" style="padding-bottom:0"><b>Вимірювання і рішення</b><span>Порівнюємо «до» і «після», вирішуємо про розширення.</span></div>
         </div>
-        <div class="need rv"><b>Що потрібно від вас для старту</b>
-          <ul>
-            <li>Відповідальний керівник і представник фінансів</li>
-            <li>Людина, яка знає 1С і де лежать таблиці</li>
-            <li>Список магазинів, складів і компаній групи</li>
-            <li>Приклади звітів і кілька реальних ситуацій</li>
-          </ul>
-        </div>
       </div>
     </div>
-    <div class="meas rv">
-      <table>
-        <thead><tr><th>Що вимірюємо</th><th>Як зрозуміти, що стало краще</th><th>До</th><th>Після</th></tr></thead>
-        <tbody>
-          <tr><td>Час керівників на збір звітів</td><td>Менше годин на зведення і уточнення</td><td class="e">заміряємо</td><td class="e">після пілота</td></tr>
-          <tr><td>Швидкість реакції</td><td>Від появи проблеми до погодженої дії</td><td class="e">заміряємо</td><td class="e">після пілота</td></tr>
-          <tr><td>Дні без потрібного товару</td><td>Менше днів дефіциту по вибраних товарах</td><td class="e">заміряємо</td><td class="e">після пілота</td></tr>
-          <tr><td>Прострочені платежі і борги</td><td>Менше прострочень, швидша звірка</td><td class="e">заміряємо</td><td class="e">після пілота</td></tr>
-          <tr><td>Виконані доручення</td><td>Частка задач, закритих вчасно і з підтвердженням</td><td class="e">заміряємо</td><td class="e">після пілота</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="grow rv">Цифри «до» фіксуємо на старті, «після» на тих самих магазинах і періодах. Жодних обіцяних відсотків наперед. Якщо модель себе доведе, її можна розширити на всю мережу та інші бізнеси групи.</p>
+<p class="grow rv">Результат вимірюємо на тих самих магазинах «до» і «після»: час керівників, швидкість реакції, дефіцит товару, виконані доручення. Якщо модель себе доведе, розширюємо її на всю мережу.</p>
   </div>
 </section>
 
@@ -731,7 +754,7 @@ html{scroll-behavior:auto}
 </main>
 
 <footer class="band">
-  <div class="wrap"><span>© 2026 Sinaptic AI · Пропозиція для групи компаній «Квара», «Фундук», «Ринг»</span><span>Демонстраційні дані на сторінці позначені окремо</span></div>
+  <div class="wrap"><span>© 2026 Sinaptic AI · Пропозиція для групи компаній «Квара», «Фундук», «Ринг»</span><span>Приклади на сторінці демонстраційні</span></div>
 </footer>
 
 <a class="fab" href="tel:+380677162224" data-call aria-label="Зателефонувати Сергію Полонському">
@@ -781,9 +804,9 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawFlow);
 
 /* chat */
 const QA=[
- {q:'Що сьогодні потребує моєї уваги?',a:'<b>Три питання на сьогодні:</b><ul><li>У 3 магазинах «Фундук» закінчується кава, поставка лише в четвер. Можна перемістити з 2 магазинів «Квара» поруч.</li><li>Постачальник молочної групи підтвердив поставку на день пізніше: зачепить 6 магазинів.</li><li>До п\'ятниці платежів на 1,2 млн грн, доступно 0,9 млн. Потрібне ваше рішення щодо черговості.</li></ul><span class="act">Запропонувати задачі відповідальним?</span><span class="srcl">Джерела: 1С (залишки на 07:40), Viber-чат постачання (вчора 18:12), таблиця платежів</span>'},
+ {q:'Що сьогодні потребує моєї уваги?',a:'<b>Три питання на сьогодні:</b><ul><li>У 3 магазинах «Фундук» закінчується кава, поставка лише в четвер. Можна перемістити з 2 магазинів «Квара» поруч.</li><li>Постачальник молочної групи підтвердив поставку на день пізніше: зачепить 6 магазинів.</li><li>Цього тижня 9 платежів, 2 вже прострочені. Потрібне ваше рішення щодо черговості.</li></ul><span class="act">Запропонувати задачі відповідальним?</span><span class="srcl">Джерела: 1С (залишки на 07:40), Viber-чат постачання (вчора 18:12), таблиця платежів</span>'},
  {q:'Де товар закінчиться до наступної поставки?',a:'<b>7 позицій у 5 магазинах</b> закінчаться раніше, ніж приїде поставка. Найгостріше:<ul><li>Кава мелена 250 г: «Фундук», 3 магазини, запасу на 1 день.</li><li>Олія 1 л: «Ринг», Коростень, запасу на 2 дні.</li></ul>Для кави є надлишок у двох магазинах «Квара»: 24 і 18 одиниць можна перемістити без ризику для них.<span class="act">Підготувати переміщення на погодження?</span><span class="srcl">Джерела: 1С (залишки, продажі за 14 днів), графік поставок</span>'},
- {q:'Кому платимо цього тижня?',a:'<b>Цього тижня 9 платежів на 1,2 млн грн.</b><ul><li>Найбільший: постачальник бакалії, 180 000 грн, у п\'ятницю.</li><li>2 платежі вже прострочені на 3 дні, разом 64 000 грн.</li></ul>Зараз доступно 0,9 млн грн, ще 0,4 млн очікуємо, але вони не підтверджені.<span class="act">Показати варіанти черговості для фіндиректора?</span><span class="srcl">Джерела: 1С (кредиторська заборгованість), банківська виписка на 07:30</span>'},
+ {q:'Кому платимо цього тижня?',a:'<b>Цього тижня 9 платежів постачальникам.</b><ul><li>Найбільший: постачальник бакалії, у п\'ятницю.</li><li>2 платежі вже прострочені на 3 дні.</li></ul>Грошей на рахунках вистачає на 7 платежів. Ще одне надходження очікуємо, але банк його поки не підтвердив.<span class="act">Показати варіанти черговості для фіндиректора?</span><span class="srcl">Джерела: 1С (кредиторська заборгованість), банківська виписка на 07:30</span>'},
  {q:'Хто не виконав учорашні доручення?',a:'<b>Вчора 17 доручень, 14 закрито з підтвердженням.</b> Не виконано:<ul><li>Куратор Житомир-Північ: перевірка списань, строк минув о 18:00.</li><li>Склад РЦ: повернення постачальнику, «зроблено» в чаті, але документа ще немає.</li><li>Магазин у Бердичеві: фото викладки не надіслано.</li></ul><span class="act">Надіслати нагадування відповідальним?</span><span class="srcl">Джерела: задачі системи, Viber-чати кураторів</span>'}
 ];
 const msgs=$('msgs'),chips=$('chips');
@@ -805,6 +828,65 @@ const S={before:{a:80,b:6,ad:20,bd:1,n:'У магазині Б запасу <b>�
  after:{a:56,b:30,ad:14,bd:5,n:'Після переміщення: А має запас <b>на 14 днів</b>, Б <b>на 5 днів</b>, до наступної поставки вистачає обом. Перед погодженням перевіряємо поставки, строки і вартість доставки.'}};
 function tr(k){const s=S[k];$('fa').style.width=(s.a/80*100)+'%';$('fa').textContent=s.a+' од.';$('fb').style.width=Math.max(s.b/80*100,17)+'%';$('fb').textContent=s.b+' од.';$('fb').style.background=k==='after'?'var(--g)':'var(--red)';$('da').textContent=s.ad+' дн.';$('db').textContent=s.bd+(s.bd===1?' день':' дн.');$('db').className='days'+(k==='after'?'':' r');$('tn').innerHTML=s.n+' Продаж: А 4 од./день, Б 6 од./день.';$('b-before').setAttribute('aria-pressed',k==='before');$('b-after').setAttribute('aria-pressed',k==='after');}
 $('b-before').onclick=()=>tr('before');$('b-after').onclick=()=>tr('after');tr('before');
+
+
+/* ===== motion ===== */
+const hero=$('hero'),cv=$('net'),cx=cv.getContext('2d'),rc=document.querySelector('.rcpt');
+let W=0,H=0,stores=[],pk=[],rings=[],tgt={x:0,y:0},run=true,last=0,acc=0,arrived=0;
+let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+function sizeNet(){
+  const r=hero.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;
+  cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);seed=11;stores=[];
+  const groups=[['#7fd3a4',31],['#e0a868',29],['#ff8a7e',20]],x0=Math.max(16,W*.05),x1=W-x0,gap=W<600?10:28;let k=0;
+  groups.forEach(([c,n],g)=>{for(let i=0;i<n;i++){const x=x0+g*gap+(k+.5)/80*(x1-x0-2*gap);stores.push({x,y:H-62+(rnd()-.5)*30,c,f:0});k++;}});
+  const R=rc.getBoundingClientRect();tgt={x:R.left-r.left+R.width*.5,y:R.bottom-r.top-24};
+}
+function spawn(){const s=stores[Math.floor(Math.random()*stores.length)];s.f=1;
+  pk.push({s,t:0,v:.45+Math.random()*.35,cx:s.x*.55+tgt.x*.45,cy:Math.min(s.y,tgt.y)+(Math.abs(s.y-tgt.y))*.15-30});}
+function pt(p,t){const u=1-t;return[u*u*p.s.x+2*u*t*p.cx+t*t*tgt.x,u*u*p.s.y+2*u*t*p.cy+t*t*tgt.y];}
+function frame(ts){
+  if(!run){last=0;return;}
+  const dt=last?Math.min(.05,(ts-last)/1000):0;last=ts;acc+=dt;
+  while(acc>.11){acc-=.11;spawn();}
+  cx.clearRect(0,0,W,H);
+  stores.forEach(s=>{s.f=Math.max(0,s.f-dt*2);cx.beginPath();cx.arc(s.x,s.y,2.6+s.f*2.5,0,7);cx.fillStyle=s.c;cx.globalAlpha=.55+s.f*.45;cx.fill();});
+  cx.globalAlpha=1;
+  pk=pk.filter(p=>{p.t+=dt*p.v;if(p.t>=1){rings.push({r:4,a:.7});arrived++;return false;}
+    for(let i=6;i>=0;i--){const tt=Math.max(0,p.t-i*.018),[x,y]=pt(p,tt);cx.beginPath();cx.arc(x,y,i?2.2-i*.2:3,0,7);cx.fillStyle=i?p.s.c:'#ffd23f';cx.globalAlpha=i?(.5-i*.06):1;cx.fill();}
+    return true;});
+  rings=rings.filter(g=>{g.r+=dt*40;g.a-=dt*1.4;if(g.a<=0)return false;cx.beginPath();cx.arc(tgt.x,tgt.y,g.r,0,7);cx.strokeStyle='#ffd23f';cx.globalAlpha=g.a;cx.lineWidth=1.5;cx.stroke();return true;});
+  cx.globalAlpha=1;
+  requestAnimationFrame(frame);
+}
+sizeNet();new ResizeObserver(sizeNet).observe(hero);
+if(!RM){
+  new IntersectionObserver(es=>{const v=es[0].isIntersecting;if(v&&!run){run=true;requestAnimationFrame(frame);}run=v;}).observe(hero);
+  requestAnimationFrame(frame);
+  let n=14;const lv=$('lv'),dn=$('done');
+  setInterval(()=>{if(!run)return;lv.textContent='отримано '+arrived+' оновлень';},700);
+  setInterval(()=>{if(!run)return;n=n>=17?14:n+1;dn.textContent=n+' з 17';dn.classList.remove('bump');void dn.offsetWidth;dn.classList.add('bump');},3200);
+}else{run=false;stores.forEach(s=>{cx.beginPath();cx.arc(s.x,s.y,2.6,0,7);cx.fillStyle=s.c;cx.fill();});}
+
+/* viber mini */
+const VB=[['Нема кави в Бердичеві',0],['Машина буде після обіду',0],['Прийняли?',1],['Так, все ок',0],['Хто везе повернення?',1],['Не знаю, питайте Олега',0],['Зробили!',0]];
+const vb=$('vb');let vi=0;
+function vbTick(){const items=[];for(let i=0;i<4;i++){const [t,me]=VB[(vi+i)%VB.length];items.push(`<span class="${me?'me':''}">${t}</span>`);}vb.innerHTML=`<div class="chat">${items.join('')}</div>`;vi=(vi+1)%VB.length;}
+vbTick();if(!RM)setInterval(vbTick,1800);
+
+/* outputs highlight */
+const outs=[...document.querySelectorAll('.out')];let oi=0;
+if(!RM)setInterval(()=>{outs.forEach((o,i)=>o.classList.toggle('on',i===oi));oi=(oi+1)%outs.length;},1500);
+
+/* transfer autoplay */
+let auto=!RM,st='before';const trb=document.querySelector('.tr');
+function flip(){st=st==='before'?'after':'before';tr(st);if(st==='after'){trb.classList.remove('go');void trb.offsetWidth;trb.classList.add('go');}}
+const tmr=setInterval(()=>{if(auto)flip();},3800);
+['b-before','b-after'].forEach(id=>$(id).addEventListener('click',()=>{auto=false;st=id==='b-after'?'after':'before';if(st==='after'){trb.classList.remove('go');void trb.offsetWidth;trb.classList.add('go');}}));
+
+/* task track */
+const tks=[...document.querySelectorAll('.tk')],tb=$('tb'),ti=$('ti');let ki=0;
+function tkTick(){tks.forEach((t,i)=>t.classList.toggle('on',i===ki));const pc=(ki+.5)/tks.length*100;tb.style.width=pc+'%';ti.style.left=pc+'%';ki=(ki+1)%tks.length;}
+tkTick();if(!RM)setInterval(tkTick,2000);
 
 /* copy */
 function copyText(v,btn){const ok=()=>{if(btn){const t=btn.textContent;btn.textContent='Скопійовано';setTimeout(()=>btn.textContent=t,1500);}};try{navigator.clipboard.writeText(v).then(ok,()=>{});}catch(e){}}
