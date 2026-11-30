@@ -370,6 +370,65 @@ footer.band{padding-block:24px calc(24px + env(safe-area-inset-bottom,0px))}
 .rcpt{clip-path:none}
 }
 
+/* ===== your tasks ===== */
+.tasks4{display:grid;gap:18px}
+.t4{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(18px,3vw,40px);background:var(--card);border:1px solid var(--line);border-radius:24px;padding:clamp(20px,2.6vw,32px);align-items:center}
+.t4 .num{font-family:var(--head);font-weight:600;font-size:14px;color:var(--gk);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.lvl{font-family:var(--txt);font-weight:800;font-size:13px;border-radius:999px;padding:3px 10px}
+.lvl.full{background:color-mix(in srgb,var(--g) 16%,transparent);color:var(--gk)}
+.lvl.part{background:color-mix(in srgb,var(--tag) 40%,transparent);color:light-dark(#5c4a00,#ffd23f)}
+.t4 h3{font-size:clamp(21px,2vw,27px);margin:10px 0 8px;line-height:1.2}
+.t4 .pain{color:var(--mut);font-size:16px}
+.t4 ul{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.t4 li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;font-size:16px}
+.t4 li::before{content:"";width:18px;height:18px;margin-top:3px;border-radius:50%;background:var(--g) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M5 9.5l2.5 2.5L13 6.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat}
+.honest{margin-top:14px;border-left:4px solid var(--tag);background:var(--soft);border-radius:0 12px 12px 0;padding:10px 14px;font-size:15px}
+.honest b{display:block}
+.viz{background:var(--soft);border-radius:18px;padding:18px;min-height:230px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
+.vhd{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;font-size:14px}
+.vrow{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;align-items:center;font-size:14px;font-weight:700}
+.vtrack{height:30px;background:var(--card);border-radius:8px;position:relative;overflow:hidden}
+.vbar{position:absolute;inset:0 auto 0 0;border-radius:8px;display:flex;align-items:center;padding-left:10px;color:#fff;font-weight:800;font-size:13px;white-space:nowrap}
+.vpromo{width:100%;background:repeating-linear-gradient(135deg,#e0392b 0 10px,#ea5a4d 10px 20px)}
+.vstock{background:var(--g);animation:drain 6s ease-in-out infinite}
+@keyframes drain{0%,12%{width:100%;background:var(--g)}55%,88%{width:28%;background:#e0392b}100%{width:100%;background:var(--g)}}
+.valert{background:var(--card);border:1.5px solid #e0392b;border-radius:12px;padding:10px 12px;font-size:14.5px;font-weight:700;animation:pop 6s ease-in-out infinite}
+.valert span{display:block;font-weight:600;color:var(--mut);font-size:13.5px}
+@keyframes pop{0%,45%{opacity:0;transform:translateY(8px)}55%,90%{opacity:1;transform:none}100%{opacity:0}}
+.sup{display:grid;grid-template-columns:128px minmax(0,1fr) 46px;gap:10px;align-items:center;font-size:14px;font-weight:700}
+.sup .vbar{animation:grow 7s ease-out infinite}
+.sup b{text-align:right;font-variant-numeric:tabular-nums}
+@keyframes grow{0%{width:0}25%,92%{width:var(--w)}100%{width:var(--w);opacity:.4}}
+.vnote{font-size:13.5px;color:var(--mut)}
+.spark{position:relative;height:140px;background:var(--card);border-radius:12px}
+.spark svg{position:absolute;left:8px;top:34px;width:calc(100% - 16px);height:calc(100% - 62px);overflow:visible}
+.spark path.l{fill:none;stroke:var(--g);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:420;animation:drawl 7s ease-in-out infinite}
+.spark path.z{fill:none;stroke:#e0392b;stroke-width:3;stroke-dasharray:6 6}
+@keyframes drawl{0%{stroke-dashoffset:420}45%,92%{stroke-dashoffset:0}100%{stroke-dashoffset:0;opacity:.3}}
+.spark .tag0{position:absolute;right:10px;top:10px;font-size:12.5px;font-weight:800;color:#c42a1d;background:#ffe8e5;border-radius:6px;padding:2px 8px;animation:pop 7s ease-in-out infinite}
+.spark .ax{position:absolute;left:12px;right:12px;bottom:4px;display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut)}
+.task{display:flex;gap:10px;align-items:center;background:var(--card);border-radius:12px;padding:10px 12px;font-size:14.5px;font-weight:700;animation:pop 7s ease-in-out infinite}
+.task i{flex:none;width:30px;height:30px;border-radius:8px;background:#7360f2;display:grid;place-items:center;color:#fff;font-style:normal;font-size:15px}
+.chk{display:grid;gap:7px}
+.ck{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border-radius:10px;padding:8px 12px;font-size:14px;font-weight:600;opacity:0;animation:ck 8s ease infinite}
+.ck::before{content:"";width:18px;height:18px;border-radius:5px;border:2px solid var(--g)}
+.ck.ok::before{background:var(--g) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4 9.5l3 3L14 5.5' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center/14px no-repeat}
+.ck.bad{border:1.5px solid #e0392b}
+.ck.bad::before{border-color:#e0392b;background:#e0392b}
+.ck span{font-size:13px;font-weight:800;white-space:nowrap;color:var(--gk)}
+.ck.bad span{color:var(--redk)}
+.ck:nth-child(2){animation-delay:.5s}.ck:nth-child(3){animation-delay:1s}.ck:nth-child(4){animation-delay:1.5s}.ck:nth-child(5){animation-delay:2s}
+@keyframes ck{0%{opacity:0;transform:translateX(-8px)}8%,88%{opacity:1;transform:none}100%{opacity:0}}
+.ask4{margin-top:22px;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:18px 40px;background:var(--gd);color:#fff;border-radius:22px;padding:clamp(20px,3vw,32px);align-items:center}
+.ask4 h3{font-size:clamp(20px,2vw,26px)}
+.ask4 p{color:#cfe6d7;margin-top:8px;font-size:15.5px}
+.ask4 ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;counter-reset:a}
+.ask4 li{background:rgba(255,255,255,.08);border-radius:14px;padding:12px 14px 12px 50px;position:relative;font-size:15.5px;font-weight:600}
+.ask4 li::before{counter-increment:a;content:counter(a);position:absolute;left:12px;top:11px;width:28px;height:28px;border-radius:50%;background:var(--tag);color:#231c00;display:grid;place-items:center;font-weight:800;font-size:14px}
+@media(max-width:900px){.t4,.ask4{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.ask4 ol{grid-template-columns:minmax(0,1fr)}.sup{grid-template-columns:112px minmax(0,1fr) 40px;font-size:13px}.vrow{grid-template-columns:64px minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.vstock,.valert,.sup .vbar,.spark path.l,.spark .tag0,.task,.ck{animation:none;opacity:1;transform:none}.vstock{width:28%;background:#e0392b}.sup .vbar{width:var(--w)}.spark path.l{stroke-dashoffset:0}}
+
 @media(max-width:1100px){
 .top nav{display:none}
 .top .pill{margin-left:auto}
@@ -433,6 +492,7 @@ html{scroll-behavior:auto}
     <a class="logo" href="#top">SINAPTIC <span>AI</span></a>
     <nav aria-label="Розділи">
       <a href="#now">Як зараз</a>
+      <a href="#tasks4">Ваші задачі</a>
       <a href="#how">Як працює</a>
       <a href="#does">Що робить</a>
       <a href="#ask">Приклад</a>
@@ -476,7 +536,7 @@ html{scroll-behavior:auto}
       </div>
       <div class="rl" style="animation-delay:.2s"><span class="k">Бракує товару</span><span class="v r">3 магаз.</span><span class="d">Можна перемістити з 2 магазинів поруч</span></div>
       <div class="rl" style="animation-delay:.45s"><span class="k">Поставка запізнюється</span><span class="v r">+1 день</span><span class="d">Молочна група · зачіпає 6 магазинів</span></div>
-      <div class="rl" style="animation-delay:.7s"><span class="k">Строк спливає ≤ 3 дні</span><span class="v">210 од.</span><span class="d">4 магазини · варто вирішити сьогодні</span></div>
+      <div class="rl" style="animation-delay:.7s"><span class="k">Товар є, продажів 0</span><span class="v">5 поз.</span><span class="d">Перевірити полиці в 3 магазинах</span></div>
       <div class="rl" style="animation-delay:.95s"><span class="k">Платежі цього тижня</span><span class="v">9</span><span class="d">2 прострочені · потрібна черговість</span></div>
       <div class="rl" style="animation-delay:1.2s"><span class="k">Доручення вчора</span><span class="v g" id="done">14 з 17</span><span class="d">3 не виконано · відповідальні відомі</span></div>
       <div class="rt"><span>Чекає вашого рішення</span><span>2 питання</span></div>
@@ -529,6 +589,116 @@ html{scroll-behavior:auto}
   </div>
 </section>
 
+
+<!-- YOUR TASKS -->
+<section class="band soft" id="tasks4">
+  <div class="wrap">
+    <div class="head2 rv">
+      <h2>Чотири задачі, які ви назвали</h2>
+      <p class="lead">Ось що цифровий директор робить з кожною з них. Де є межі, ми про них кажемо прямо.</p>
+    </div>
+    <div class="tasks4">
+
+      <article class="t4 rv">
+        <div>
+          <div class="num">01 <span class="lvl full">Робимо повністю</span></div>
+          <h3>Залишки акційного і звичайного товару</h3>
+          <p class="pain">Акція йде, а товар у частині магазинів закінчився. Або акція скінчилась, а товар лишився.</p>
+          <ul>
+            <li>До старту акції попереджає, де товару не вистачить.</li>
+            <li>Під час акції підказує, звідки перекинути товар.</li>
+            <li>Після акції показує, де лишився зайвий запас.</li>
+          </ul>
+        </div>
+        <div class="viz" aria-label="Приклад: запас закінчується раніше за акцію">
+          <div class="vhd"><span>Кава 250 г · магазин у Коростені</span><span class="demo">Приклад</span></div>
+          <div class="vrow"><span>Акція</span><div class="vtrack"><div class="vbar vpromo">7 днів</div></div></div>
+          <div class="vrow"><span>Запас</span><div class="vtrack"><div class="vbar vstock"></div></div></div>
+          <div class="valert">Запасу на 2 дні з 7<span>Дозамовити або перемістити з магазину поруч</span></div>
+        </div>
+      </article>
+
+      <article class="t4 rv">
+        <div>
+          <div class="num">02 <span class="lvl full">Робимо повністю</span></div>
+          <h3>Постачальники, які зривають поставки</h3>
+          <p class="pain">Щоб знайти, хто недовозить і запізнюється, зараз треба днями зводити замовлення і накладні.</p>
+          <ul>
+            <li>Щоранку сам порівнює: що замовили і що реально приїхало.</li>
+            <li>Одразу каже, в яких магазинах через недовіз закінчиться товар.</li>
+            <li>Раз на місяць дає рейтинг постачальників для переговорів.</li>
+          </ul>
+        </div>
+        <div class="viz" aria-label="Приклад рейтингу постачальників">
+          <div class="vhd"><span>Привезено вчасно і повністю</span><span class="demo">Приклад</span></div>
+          <div class="sup"><span class="nw">Постачальник А</span><div class="vtrack"><div class="vbar" style="--w:98%;background:var(--g)"></div></div><b>98%</b></div>
+          <div class="sup"><span class="nw">Постачальник Б</span><div class="vtrack"><div class="vbar" style="--w:91%;background:var(--g)"></div></div><b>91%</b></div>
+          <div class="sup"><span class="nw">Постачальник В</span><div class="vtrack"><div class="vbar" style="--w:64%;background:#e0392b"></div></div><b>64%</b></div>
+          <div class="sup"><span class="nw">Постачальник Г</span><div class="vtrack"><div class="vbar" style="--w:86%;background:#e0a868"></div></div><b>86%</b></div>
+          <p class="vnote">Постачальник В за місяць 9 разів недовіз молочку. Це зачепило 14 магазинів.</p>
+        </div>
+      </article>
+
+      <article class="t4 rv">
+        <div>
+          <div class="num">03 <span class="lvl part">Робимо з перевіркою фото</span></div>
+          <h3>Товар є на складі магазину, але не на вітрині</h3>
+          <p class="pain">По програмі товар є, а покупець його не бачить. Продаж втрачено, і ніхто про це не знає.</p>
+          <ul>
+            <li>Помічає «тихий товар»: зазвичай продається щодня, залишок є, а продажів раптом нуль.</li>
+            <li>Одразу ставить задачу магазину: перевір полицю і надішли фото.</li>
+            <li>По фото перевіряє, чи стоїть товар і чи є цінник.</li>
+          </ul>
+          <p class="honest"><b>Чесно:</b>Саму полицю система не бачить. Вона бачить підозрілу тишу в продажах і змушує перевірити.</p>
+        </div>
+        <div class="viz" aria-label="Приклад: продажі зупинились, хоча товар є">
+          <div class="vhd"><span>Олія 1 л · продажі за день</span><span class="demo">Приклад</span></div>
+          <div class="spark">
+            <svg viewBox="0 0 300 90" preserveAspectRatio="none" aria-hidden="true"><path class="l" d="M0,62 L30,48 L60,55 L90,30 L120,40 L135,84 L300,84"/><path class="z" d="M135,84 L300,84"/></svg>
+            <span class="tag0">0 продажів з 11:00 · залишок 24 шт.</span>
+            <div class="ax"><span>8:00</span><span>11:00</span><span>14:00</span><span>17:00</span></div>
+          </div>
+          <div class="task"><i>!</i><div>Магазин у Бердичеві: перевірте полицю з олією і надішліть фото до 13:00</div></div>
+        </div>
+      </article>
+
+      <article class="t4 rv">
+        <div>
+          <div class="num">04 <span class="lvl part">Показуємо, де перевірити</span></div>
+          <h3>Товар зникає, а в обліку він є</h3>
+          <p class="pain">Крадіжки й нестачі ніхто не бачить, поки не буде великої інвентаризації.</p>
+          <ul>
+            <li>Щодня дає кожному магазину короткий список: 5 товарів перерахувати за 10 хвилин.</li>
+            <li>Обирає ті товари, де ризик втрати найбільший.</li>
+            <li>Показує, в яких магазинах і змінах розбіжності повторюються.</li>
+          </ul>
+          <p class="honest"><b>Чесно:</b>Система не ловить злодія і не називає винних. Вона показує, де шукати, а рішення ухвалює керівник.</p>
+        </div>
+        <div class="viz" aria-label="Приклад короткого перерахунку">
+          <div class="vhd"><span>Перерахувати сьогодні · магазин №12</span><span class="demo">Приклад</span></div>
+          <div class="chk">
+            <div class="ck ok">Кава мелена 250 г<span>збіглось</span></div>
+            <div class="ck ok">Шоколад 90 г<span>збіглось</span></div>
+            <div class="ck bad">Коньяк 0,5 л<span>облік 12 · факт 7</span></div>
+            <div class="ck ok">Сир твердий<span>збіглось</span></div>
+            <div class="ck ok">Батарейки АА<span>збіглось</span></div>
+          </div>
+          <p class="vnote">Третій раз за місяць нестача алкоголю в цьому магазині, у вечірню зміну.</p>
+        </div>
+      </article>
+    </div>
+
+    <div class="ask4 rv">
+      <div><h3>Щоб почати, уточнимо 4 речі</h3><p>Від відповідей залежить, з чого стартуємо і як швидко.</p></div>
+      <ol>
+        <li>Яка програма стоїть на касах і чи видно в ній продажі по кожному магазину й товару?</li>
+        <li>Де ведеться календар акцій?</li>
+        <li>Як оформлюються замовлення постачальникам: 1С, EDIN чи таблиці?</li>
+        <li>Чи робили вибіркові перерахунки і чи збереглися їх результати?</li>
+      </ol>
+    </div>
+  </div>
+</section>
 
 <!-- HOW -->
 <section class="band" id="how">
@@ -593,13 +763,10 @@ html{scroll-behavior:auto}
 <section class="band" id="does">
   <div class="wrap">
     <div class="head2 rv">
-      <h2>Що він бере на себе щодня</h2>
-      <p class="lead">Шість напрямів, де мережа найчастіше втрачає час і гроші. Остаточне рішення завжди ухвалює людина: система готує факти й пропозицію.</p>
+      <h2>А ще гроші та доручення</h2>
+      <p class="lead">Крім товару, цифровий директор тримає під контролем розрахунки і виконання рішень. Остаточне рішення завжди ухвалює людина.</p>
     </div>
     <div class="scn">
-      <article class="card rv"><span class="tg">Товар</span><p class="cq">«Чому в одному магазині товар закінчився, а в іншому лежить?»</p><p>Порівнює залишки, темп продажів і найближчі поставки. Підказує, звідки, куди і скільки перемістити.</p><p class="gain"><b>Користь:</b> товар є на полиці, менше зайвих закупівель.</p></article>
-      <article class="card rv"><span class="tg">Постачання</span><p class="cq">«Що ми замовили і що реально приїде?»</p><p>Слідкує за шляхом: замовлено, підтверджено, відвантажено, отримано. Одразу показує, які магазини зачепить затримка.</p><p class="gain"><b>Користь:</b> менше дзвінків-уточнень, зрив поставки видно заздалегідь.</p></article>
-      <article class="card rv"><span class="tg">Строки і списання</span><p class="cq">«Що може не встигнути продатися?»</p><p>Помічає повільний товар із близьким строком і незвичні списання. Пропонує: перемістити, змінити замовлення або погодити уцінку.</p><p class="gain"><b>Користь:</b> є час діяти до того, як товар стане збитком.</p></article>
       <article class="card rv"><span class="tg">Борги</span><p class="cq">«Кому винні ми і хто винен нам?»</p><p>Один список: сума, документ, строк, прострочення, аванси і спірні суми. Окремо по кожній компанії групи.</p><p class="gain"><b>Користь:</b> жоден строк оплати чи повернення не загубиться.</p></article>
       <article class="card rv"><span class="tg">Гроші</span><p class="cq">«Чи вистачить грошей на платежі цього тижня?»</p><p>Показує гроші, які вже є, окремо від тих, що лише очікуються. Заздалегідь попереджає про можливу нестачу.</p><p class="gain"><b>Користь:</b> час домовитись, а не гасити пожежу в п'ятницю.</p></article>
       <article class="card rv"><span class="tg">Доручення</span><p class="cq">«Ми домовились. Це зробили?»</p><p>Кожне рішення отримує відповідального і строк. Система нагадує сама і перевіряє результат у даних.</p><p class="gain"><b>Користь:</b> менше повторних дзвінків, видно все незакрите.</p></article>
@@ -714,9 +881,9 @@ html{scroll-behavior:auto}
       <div class="pbox rv">
         <div class="big">5–8 магазинів<small>різних мереж і форматів, плюс розподільчий центр</small></div>
         <ol>
-          <li><div><b>Залишки і переміщення</b><span>Чи швидше знаходимо, де бракує, а де забагато.</span></div></li>
-          <li><div><b>Платежі й борги</b><span>Чи бачимо разом найближчі оплати і надходження.</span></div></li>
-          <li><div><b>Виконання доручень</b><span>Чи доходить кожна ситуація до підтвердженого результату.</span></div></li>
+          <li><div><b>Акції та залишки</b><span>Чи вистачає акційного товару в кожному магазині.</span></div></li>
+          <li><div><b>Постачальники</b><span>Чи бачимо недовози щоранку, без ручного зведення.</span></div></li>
+          <li><div><b>Порожня полиця і втрати</b><span>Чи знаходимо товар, якого немає на вітрині або фізично.</span></div></li>
         </ol>
       </div>
       <div>
