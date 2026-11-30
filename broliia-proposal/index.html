@@ -1,0 +1,825 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Квара, Фундук, Ринг — Sinaptic AI</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<style>
+/* VOICE  business proposal for non-technical retail owners: plain, warm, confident
+   IDEA   a grocery chain's own paperwork: the till receipt and the yellow shelf price tag
+   PICTURE hero: a "morning receipt" the digital COO prints for the owner; below, sources flowing into one core
+   COLOUR fresh-produce green field, white ground, shelf-tag yellow support, tomato red accent
+   TYPE   Unbounded (display) + Manrope (text); JetBrains Mono only on the receipt
+   LAYOUT laptop: title left, receipt right on green; phone: title, receipt, chips */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0c1510);--ink:light-dark(#0f2418,#edf5ef);--mut:light-dark(#4b5f53,#a8bcaf);
+--soft:light-dark(#eef6f0,#13221a);--card:light-dark(#ffffff,#111d16);--line:light-dark(#d5e3d9,#25392c);
+--g:#12804a;--gd:light-dark(#0b5a33,#0a3f25);--gk:light-dark(#0b5a33,#7fd3a4);--tag:#ffd23f;--red:#e0392b;--redk:light-dark(#c42a1d,#ff7a6e);
+--paper:#fffdf6;--pink:#2a2a2a;
+--head:"Unbounded",system-ui,sans-serif;--txt:"Manrope",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 var(--txt);overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--head);letter-spacing:-.02em;line-height:1.1;margin:0}
+h2{font-size:clamp(28px,3.4vw,44px);font-weight:600;max-width:20ch}
+h3{font-size:19px;font-weight:600}
+p{margin:0}
+a{color:inherit}
+.band{padding-block:clamp(48px,6vw,96px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{font-size:clamp(17px,1.4vw,19px);color:var(--mut);max-width:62ch;margin-top:16px}
+.head2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px 48px;align-items:end;margin-bottom:clamp(28px,4vw,48px)}
+.head2 .lead{margin:0}
+.soft{background:var(--soft)}
+.nw{white-space:nowrap}
+.demo{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--ink);background:var(--tag);border-radius:6px;padding:3px 9px;color:#2a2200}
+
+/* header */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:color-mix(in srgb,var(--gd) 94%,transparent);backdrop-filter:blur(10px);color:#fff;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto 0;height:env(safe-area-inset-top,0px);background:var(--gd);z-index:60}
+.top .wrap{display:flex;align-items:center;gap:20px;height:64px}
+.logo{font-family:var(--head);font-weight:700;font-size:16px;letter-spacing:.06em;text-decoration:none;white-space:nowrap}
+.logo span{color:var(--tag)}
+.top nav{display:flex;gap:22px;margin-left:auto;font-weight:600;font-size:15px}
+.top nav a{text-decoration:none;opacity:.86}
+.top nav a:hover{opacity:1;color:var(--tag)}
+.pill{display:inline-flex;align-items:center;gap:8px;background:var(--tag);color:#231c00;text-decoration:none;font-weight:800;border-radius:999px;padding:9px 16px;font-size:14px;white-space:nowrap}
+.pill svg{width:16px;height:16px}
+
+/* hero */
+.hero{background:var(--gd);color:#fff;position:relative;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(28px,5vw,72px);align-items:center}
+.hero h1{font-size:clamp(34px,4.6vw,64px);font-weight:700;max-width:14ch}
+.hero .for{font-family:var(--head);font-weight:600;font-size:clamp(20px,2.2vw,30px);line-height:1.2;color:var(--tag);margin-top:14px;letter-spacing:-.01em}
+.hero .sub{font-size:clamp(17px,1.45vw,20px);line-height:1.55;margin-top:22px;max-width:56ch;color:#dff1e6}
+.btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.btn{display:inline-flex;align-items:center;gap:10px;border-radius:12px;padding:14px 22px;font-weight:800;text-decoration:none;font-size:16px;border:2px solid transparent;cursor:pointer;font-family:var(--txt)}
+.btn.y{background:var(--tag);color:#231c00}
+.btn.o{border-color:rgba(255,255,255,.5);color:#fff;background:transparent}
+.btn:hover{transform:translateY(-1px)}
+.brands{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:40px;max-width:600px}
+.br{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:12px 14px}
+.br b{display:block;font-family:var(--head);font-size:26px;font-weight:600;line-height:1.1}
+.br span{font-size:14px;color:#cfe6d7}
+.br i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.hero small{display:block;margin-top:10px;font-size:13px;color:#a9cdb6}
+
+/* receipt */
+.rcpt{justify-self:center;width:min(100%,400px);background:var(--paper);color:#1d1d1d;font-family:var(--mono);font-size:14px;line-height:1.5;padding:26px 24px 30px;position:relative;transform:rotate(1.6deg);box-shadow:0 2px 0 rgba(0,0,0,.08),0 24px 50px -20px rgba(0,0,0,.55);
+--z:radial-gradient(circle at 8px 0,transparent 7px,var(--paper) 7.5px);-webkit-mask:linear-gradient(#000,#000) top/100% calc(100% - 10px) no-repeat,radial-gradient(circle at 8px 10px,transparent 7px,#000 7.5px) bottom/16px 10px repeat-x;mask:linear-gradient(#000,#000) top/100% calc(100% - 10px) no-repeat,radial-gradient(circle at 8px 10px,transparent 7px,#000 7.5px) bottom/16px 10px repeat-x}
+.rcpt .rh{text-align:center;border-bottom:1.5px dashed #9a9a9a;padding-bottom:12px;margin-bottom:12px}
+.rcpt .rh b{font-size:15px;letter-spacing:.04em}
+.rcpt .rh div{font-size:12.5px;color:#555}
+.rl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:7px 0;border-bottom:1px dotted #c9c9c9;opacity:0;transform:translateY(6px);animation:pr .5s ease forwards}
+.rl .k{font-weight:600}
+.rl .v{font-weight:700;white-space:nowrap;text-align:right}
+.rl .d{grid-column:1/-1;font-size:12.5px;color:#5a5a5a}
+.rl .v.r{color:#c42a1d}
+.rl .v.g{color:#0b6b3c}
+.rt{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-top:12px;padding-top:10px;border-top:2px solid #1d1d1d;font-weight:700;font-size:15px}
+.rt span:last-child{background:#ffd23f;padding:1px 8px;border-radius:4px;white-space:nowrap}
+.bar{height:38px;margin:16px auto 6px;width:78%;background:repeating-linear-gradient(90deg,#1d1d1d 0 2px,transparent 2px 4px,#1d1d1d 4px 5px,transparent 5px 8px,#1d1d1d 8px 11px,transparent 11px 12px)}
+.rf{text-align:center;font-size:12px;color:#666}
+@keyframes pr{to{opacity:1;transform:none}}
+
+/* now */
+.now{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.src{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px 24px;display:flex;flex-direction:column;gap:12px}
+.src .ic{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-family:var(--head);font-weight:700;font-size:16px;color:#fff}
+.src p{color:var(--mut)}
+.src .pain{margin-top:auto;padding-top:14px;border-top:1px dashed var(--line);color:var(--ink);font-weight:600}
+.q{margin-top:28px;background:var(--gd);color:#fff;border-radius:22px;padding:clamp(22px,3vw,36px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center}
+.q .qm{font-family:var(--head);font-size:64px;line-height:.8;color:var(--tag)}
+.q p{font-size:clamp(18px,1.7vw,23px);font-weight:600;line-height:1.45}
+.q small{display:block;margin-top:8px;font-size:15px;font-weight:500;color:#cfe6d7}
+
+/* scale */
+.scale{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line)}
+.sc{padding:22px 18px 22px 0}
+.sc+.sc{padding-left:18px;border-left:1px solid var(--line)}
+.sc b{display:block;font-family:var(--head);font-size:clamp(30px,3.4vw,46px);font-weight:600;line-height:1.05;color:var(--gk)}
+.sc span{display:block;margin-top:8px;color:var(--mut);font-size:15px}
+.scnote{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 48px;margin-top:28px;align-items:start}
+.scnote p{font-size:18px;font-weight:600}
+.scnote small{color:var(--mut);font-size:13px;line-height:1.5}
+
+/* core diagram */
+.flow{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr) minmax(0,1fr);gap:clamp(40px,7vw,110px);align-items:center}
+.flow svg.lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.col{display:flex;flex-direction:column;gap:10px;position:relative;z-index:1}
+.col h3{font-size:14px;font-family:var(--txt);font-weight:800;color:var(--mut);margin:6px 0 2px}
+.node{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 14px;display:flex;align-items:center;gap:12px;font-weight:700}
+.node small{display:block;font-weight:500;color:var(--mut);font-size:13.5px;line-height:1.35}
+.node i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--g)}
+.node.later{border-style:dashed}
+.node.later i{background:transparent;border:2px solid var(--g)}
+.core{position:relative;z-index:1;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#1a9a5b,var(--gd) 70%);color:#fff;display:grid;place-items:center;text-align:center;padding:14%;box-shadow:0 0 0 10px color-mix(in srgb,var(--g) 18%,transparent),0 0 0 22px color-mix(in srgb,var(--g) 8%,transparent)}
+.core b{font-family:var(--head);font-size:clamp(17px,1.7vw,23px);font-weight:600;line-height:1.2}
+.core span{display:block;margin-top:8px;font-size:14px;color:#d6efdf}
+.out{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--tag);border-radius:14px;padding:12px 16px}
+.out b{font-family:var(--head);font-weight:600;font-size:17px}
+.out p{color:var(--mut);font-size:15px;line-height:1.45;margin-top:2px}
+.dot{fill:var(--tag);stroke:var(--gd);stroke-width:1.5}
+.lines path{fill:none;stroke:color-mix(in srgb,var(--g) 45%,transparent);stroke-width:1.6}
+.lines path.dash{stroke-dasharray:5 6}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin-top:clamp(36px,5vw,60px);counter-reset:s}
+.st{position:relative;padding:18px 16px 0 0}
+.st::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--tag);color:#231c00;font-family:var(--head);font-weight:700;margin-bottom:12px;position:relative;z-index:1}
+.st::after{content:"";position:absolute;left:40px;right:0;top:38px;height:2px;background:var(--line)}
+.st:last-child::after{display:none}
+.st b{display:block;font-size:17px}
+.st span{color:var(--mut);font-size:15px;line-height:1.45;display:block;margin-top:4px;padding-right:8px}
+.legend{display:flex;flex-wrap:wrap;gap:18px;margin-top:18px;font-size:14px;color:var(--mut)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{width:12px;height:12px;border-radius:50%;background:var(--g)}
+.legend i.l{background:transparent;border:2px solid var(--g)}
+
+/* roles */
+.roles{border-top:2px solid var(--ink)}
+.role{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.1fr) minmax(0,1.3fr);gap:16px 32px;padding:20px 0;border-bottom:1px solid var(--line);align-items:start}
+.role h3{font-size:18px}
+.role .rq{font-weight:600;font-size:16.5px}
+.role .rq::before{content:"«"}.role .rq::after{content:"»"}
+.role p:last-child{color:var(--mut)}
+.rhd{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.1fr) minmax(0,1.3fr);gap:32px;padding:12px 0;font-size:14px;font-weight:800;color:var(--mut)}
+
+/* scenarios */
+.scn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px;position:relative}
+.card .tg{align-self:flex-start;background:var(--tag);color:#231c00;font-weight:800;font-size:13px;border-radius:6px;padding:3px 10px;position:relative}
+.card .tg::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#231c00;margin-right:7px;vertical-align:2px;opacity:.6}
+.card .cq{color:var(--ink);font-family:var(--head);font-weight:600;font-size:18px;line-height:1.3}
+.card p{color:var(--mut);font-size:15.5px}
+.card .gain{margin-top:auto;padding-top:12px;border-top:1px dashed var(--line);font-size:15px;color:var(--ink)}
+.card .gain b{color:var(--gk)}
+.extra{margin-top:18px;color:var(--mut);font-size:15.5px}
+
+/* chat + transfer */
+.demo2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.phone{background:light-dark(#e7eee9,#0a120d);border:1px solid var(--line);border-radius:28px;padding:14px;display:flex;flex-direction:column;height:620px}
+.ph-top{display:flex;align-items:center;gap:12px;padding:6px 8px 12px;border-bottom:1px solid var(--line)}
+.av{width:42px;height:42px;border-radius:50%;background:var(--gd);color:var(--tag);display:grid;place-items:center;font-family:var(--head);font-weight:700;font-size:14px;flex:none}
+.ph-top b{display:block;font-size:15.5px}
+.ph-top small{color:var(--g);font-weight:700;font-size:13px}
+.msgs{flex:1;overflow-y:auto;padding:14px 4px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+.m{max-width:88%;border-radius:16px;padding:10px 14px;font-size:15px;line-height:1.5;animation:pr .35s ease forwards;opacity:0;transform:translateY(6px)}
+.m.u{align-self:flex-end;background:var(--g);color:#fff;border-bottom-right-radius:4px}
+.m.a{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
+.m.a ul{margin:6px 0 0;padding-left:18px}
+.m.a li{margin:3px 0}
+.m.a .srcl{display:block;margin-top:8px;font-size:13px;color:var(--mut);border-top:1px dashed var(--line);padding-top:6px}
+.m.a .act{display:inline-block;margin-top:8px;font-weight:800;font-size:13.5px;color:var(--gk)}
+.typing{display:inline-flex;gap:4px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--mut);animation:bl 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bl{50%{opacity:.25}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.chip{font:600 14px var(--txt);border:1.5px solid var(--g);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 14px;cursor:pointer;min-height:40px;text-align:left}
+.chip:hover,.chip:focus-visible{background:var(--g);color:#fff;outline:none}
+.chip[disabled]{opacity:.45;cursor:default;background:var(--card);color:var(--ink)}
+.side h3{font-size:22px;margin-bottom:10px}
+.side>p{color:var(--mut)}
+.tr{margin-top:20px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+.trrow{display:grid;grid-template-columns:92px minmax(0,1fr) 92px;gap:12px;align-items:center;padding:10px 0}
+.trrow b{font-size:15px}
+.trrow .trk{height:30px;background:var(--soft);border-radius:8px;overflow:hidden;position:relative}
+.trrow .fill{position:absolute;inset:0 auto 0 0;border-radius:8px;transition:width .9s cubic-bezier(.2,.7,.2,1);display:flex;align-items:center;padding-left:10px;color:#fff;font-weight:800;font-size:13.5px;white-space:nowrap}
+.trrow .days{font-weight:800;text-align:right;white-space:nowrap;font-size:15px}
+.trrow .days.r{color:var(--redk)}
+.trbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.seg{display:inline-flex;background:var(--soft);border-radius:10px;padding:4px}
+.seg button{font:700 14px var(--txt);border:0;background:transparent;color:var(--mut);padding:8px 14px;border-radius:8px;cursor:pointer;min-height:38px}
+.seg button[aria-pressed=true]{background:var(--gd);color:#fff}
+.trnote{margin-top:12px;font-size:14.5px;color:var(--mut)}
+.trnote b{color:var(--ink)}
+.pay{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+.payrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;padding:8px 0;border-bottom:1px dotted var(--line)}
+.payrow b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.payrow.t{border-bottom:0;font-weight:800}
+.payrow.t b{color:var(--redk)}
+
+/* tasks */
+.track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;position:relative;margin-top:8px}
+.tk{padding:0 16px 0 0;position:relative}
+.tk .bx{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;height:100%}
+.tk .no{font-family:var(--head);font-weight:600;font-size:14px;color:var(--gk);margin-bottom:8px;display:block}
+.tk b{display:block;font-size:17px;margin-bottom:6px}
+.tk p{color:var(--mut);font-size:15px}
+.tk .msg{margin-top:12px;background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45}
+.tk.ok .bx{border:2px solid var(--g)}
+.tk.ok .stamp{display:inline-block;margin-top:12px;border:2px solid var(--g);color:var(--gk);font-weight:800;font-size:13px;border-radius:6px;padding:2px 8px;transform:rotate(-3deg)}
+.diff{margin-top:24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.diff div{border-radius:16px;padding:18px 20px;font-size:16px}
+.diff div:first-child{background:var(--soft)}
+.diff div:last-child{background:var(--gd);color:#fff}
+.diff b{display:block;font-family:var(--head);font-weight:600;font-size:17px;margin-bottom:4px}
+
+/* safety */
+.safe{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.rules{display:grid;gap:12px}
+.rule{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.rule svg{width:44px;height:44px}
+.rule b{display:block;font-size:17px}
+.rule p{color:var(--mut);font-size:15px}
+.host{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.host div{border:2px solid var(--g);border-radius:16px;padding:16px}
+.host b{display:block;font-family:var(--head);font-weight:600;font-size:16px}
+.host span{color:var(--mut);font-size:14.5px}
+.team{background:var(--soft);border-radius:22px;padding:24px}
+.team h3{font-size:20px;margin-bottom:6px}
+.team>p{color:var(--mut);font-size:15px}
+.ppl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.pp{display:flex;gap:12px;align-items:center}
+.pp img{width:64px;height:64px;border-radius:50%;object-fit:cover;background:#ccd;flex:none}
+.pp b{display:block;font-size:16px;line-height:1.25}
+.pp span{color:var(--mut);font-size:14px}
+.bdg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}
+.bdg figure{margin:0;text-align:center;background:var(--card);border-radius:14px;padding:10px 6px}
+.bdg img{width:100%;max-width:84px;aspect-ratio:1;object-fit:contain}
+.bdg figcaption{font-size:12.5px;font-weight:700;line-height:1.3;color:var(--mut)}
+.usx{margin-top:18px;padding-top:16px;border-top:1px dashed var(--line);font-size:15px}
+.usx b{color:var(--gk)}
+
+/* start */
+.pilot{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.pbox{background:var(--gd);color:#fff;border-radius:24px;padding:clamp(22px,3vw,34px)}
+.pbox .big{font-family:var(--head);font-weight:700;font-size:clamp(34px,3.8vw,50px);line-height:1;color:var(--tag)}
+.pbox .big small{font-size:.38em;color:#fff;font-weight:600;display:block;margin-top:8px;line-height:1.3}
+.pbox ol{margin:22px 0 0;padding:0;list-style:none;display:grid;gap:10px;counter-reset:p}
+.pbox li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;font-size:16px}
+.pbox li::before{counter-increment:p;content:counter(p);width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;font-weight:800;font-size:14px}
+.pbox li b{display:block}
+.pbox li span{color:#cfe6d7;font-size:15px}
+.road{display:grid;gap:0;border-left:2px solid var(--line);margin-left:10px}
+.rd{position:relative;padding:0 0 22px 26px}
+.rd::before{content:"";position:absolute;left:-9px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--bg);border:3px solid var(--g)}
+.rd b{display:block;font-size:17px}
+.rd span{color:var(--mut);font-size:15px}
+.need{margin-top:6px;background:var(--soft);border-radius:18px;padding:18px 20px}
+.need b{display:block;margin-bottom:6px}
+.need ul{margin:0;padding-left:18px;color:var(--mut);font-size:15px}
+.meas{margin-top:clamp(32px,4vw,48px);overflow-x:auto}
+.meas table{width:100%;border-collapse:collapse;font-size:15.5px;min-width:520px}
+.meas th{text-align:left;font-size:14px;color:var(--mut);font-weight:800;padding:10px 12px;border-bottom:2px solid var(--ink)}
+.meas td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top}
+.meas td.e{color:var(--mut);font-style:italic;white-space:nowrap}
+.grow{margin-top:18px;color:var(--mut);font-size:15.5px}
+
+/* cta */
+.cta{background:var(--gd);color:#fff}
+.cta .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,4vw,56px);align-items:center}
+.cta h2{max-width:22ch}
+.cta .cond{margin-top:20px;font-size:17px;color:#dff1e6;max-width:52ch}
+.cta .cond b{color:#fff}
+.ccard{background:var(--paper);color:#1d1d1d;border-radius:22px;padding:26px}
+.ccard .who{display:flex;gap:14px;align-items:center}
+.ccard img{width:72px;height:72px;border-radius:50%;object-fit:cover;flex:none}
+.ccard .who b{display:block;font-size:19px;font-family:var(--head);font-weight:600}
+.ccard .who span{color:#555;font-size:14.5px}
+.copy{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;border:1px solid #ddd;border-radius:12px;padding:10px 12px;font-weight:700;font-size:16px}
+.copy span{overflow-wrap:anywhere}
+.copy button{flex:none;border:0;border-radius:8px;background:#0b5a33;color:#fff;font:700 13.5px var(--txt);padding:8px 12px;cursor:pointer;min-height:36px}
+.msgr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.msgr a{display:flex;justify-content:center;align-items:center;gap:8px;text-decoration:none;font-weight:800;border-radius:12px;padding:13px;color:#fff;font-size:15px}
+.msgr .tg{background:#229ed9}.msgr .wa{background:#1fae54}
+footer{background:#08321d;color:#a9cdb6;font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
+footer.band{padding-block:24px calc(24px + env(safe-area-inset-bottom,0px))}
+
+/* floating */
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:80;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--tag);color:#231c00;box-shadow:0 10px 24px -8px rgba(0,0,0,.45);text-decoration:none}
+.fab svg{width:24px;height:24px}
+.calltoast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:90;display:flex;gap:10px;align-items:center;background:#0b3d24;color:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 14px 34px rgba(0,0,0,.35);max-width:min(92vw,520px);font-size:15px;line-height:1.35}
+.calltoast[hidden]{display:none}
+.calltoast b{white-space:nowrap}
+.calltoast button{flex:none;border:0;border-radius:10px;background:var(--tag);color:#231c00;font:800 13.5px var(--txt);padding:8px 12px;cursor:pointer}
+.calltoast #ct-x{background:transparent;color:#fff;font-size:20px;line-height:1;padding:4px 8px}
+
+/* reveal */
+.rv{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.rv.in{opacity:1;transform:none}
+.no-js .rv{opacity:1;transform:none}
+
+@media(max-width:1100px){
+.top nav{display:none}
+.top .pill{margin-left:auto}
+}
+@media(max-width:980px){
+.hero .wrap,.head2,.demo2,.safe,.pilot,.cta .wrap,.scnote{grid-template-columns:minmax(0,1fr)}
+.rcpt{transform:rotate(0)}
+.scn{grid-template-columns:repeat(2,minmax(0,1fr))}
+.flow{grid-template-columns:minmax(0,1fr);gap:22px}
+.flow svg.lines{display:none}
+.core{width:min(280px,70vw);justify-self:center}
+.col.srcs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.col.srcs h3{grid-column:1/-1}
+.col.outs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.col.outs h3{grid-column:1/-1}
+.flow .arrow{display:block}
+.steps{grid-template-columns:minmax(0,1fr);gap:14px}
+.st{display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 14px;padding:0}
+.st::before{grid-row:span 2;margin:0}
+.st::after{display:none}
+.track{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.tk{padding:0}
+}
+.arrow{display:none;text-align:center;font-size:26px;color:var(--g);line-height:1}
+@media(max-width:720px){
+.now{grid-template-columns:minmax(0,1fr)}
+.scale{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sc:nth-child(3){padding-left:0;border-left:0}
+.sc:nth-child(n+3){border-top:1px solid var(--line)}
+.rhd{display:none}
+.role{grid-template-columns:minmax(0,1fr);gap:6px}
+.scn,.diff,.track{grid-template-columns:minmax(0,1fr)}
+.phone{height:560px}
+}
+@media(max-width:560px){
+body{font-size:16px}
+.brands{grid-template-columns:repeat(2,minmax(0,1fr))}
+.col.srcs,.col.outs,.host,.ppl,.msgr{grid-template-columns:minmax(0,1fr)}
+.bdg{grid-template-columns:repeat(2,minmax(0,1fr))}
+.q{grid-template-columns:minmax(0,1fr)}
+.q .qm{font-size:44px}
+.trrow{grid-template-columns:70px minmax(0,1fr) 70px;gap:8px}
+.top .pill .pt{display:none}
+.top .pill{padding:9px 12px}
+.logo{font-size:14px}
+.rcpt{font-size:13px;padding:22px 16px 28px}
+.btns .btn{flex:1 1 auto;justify-content:center;padding:13px 16px}
+}
+@media(prefers-reduced-motion:reduce){
+html{scroll-behavior:auto}
+.rv{opacity:1;transform:none;transition:none}
+.rl,.m{animation:none;opacity:1;transform:none}
+.trrow .fill{transition:none}
+}
+</style>
+</head>
+<body class="no-js">
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#top">SINAPTIC <span>AI</span></a>
+    <nav aria-label="Розділи">
+      <a href="#now">Як зараз</a>
+      <a href="#how">Як працює</a>
+      <a href="#does">Що робить</a>
+      <a href="#ask">Приклад</a>
+      <a href="#start">Старт</a>
+    </nav>
+    <a class="pill" href="tel:+380677162224" data-call>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>
+      <span class="pt">+380 67 716 22 24</span>
+    </a>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- HERO -->
+<section class="band hero">
+  <div class="wrap">
+    <div>
+      <h1>Цифровий операційний директор</h1>
+      <p class="for">для «Квари», «Фундука» і «Рингу»</p>
+      <p class="sub">Він знає все, що відбувається в мережі: товар, гроші, поставки і доручення. Відповідає на питання керівників простими словами, ставить задачі відповідальним і перевіряє, що їх справді виконано.</p>
+      <div class="btns">
+        <a class="btn y" href="#how">Як це працює</a>
+        <a class="btn o" href="#ask">Поставити питання</a>
+      </div>
+      <div class="brands">
+        <div class="br"><b>31</b><span><i style="background:#7fd3a4"></i>«Квара»</span></div>
+        <div class="br"><b>29</b><span><i style="background:#e0a868"></i>«Фундук»</span></div>
+        <div class="br"><b>20</b><span><i style="background:#ff8a7e"></i>«Ринг»</span></div>
+        <div class="br"><b>1</b><span><i style="background:#ffd23f"></i>розподільчий центр</span></div>
+      </div>
+      <small>Кількість магазинів за відкритими даними на кінець І кварталу 2025 року.</small>
+    </div>
+
+    <div class="rcpt" aria-label="Приклад ранкового звіту цифрового операційного директора">
+      <div class="rh">
+        <b>РАНКОВИЙ ЗВІТ · 08:00</b>
+        <div>для власника · вся мережа</div>
+      </div>
+      <div class="rl" style="animation-delay:.2s"><span class="k">Бракує товару</span><span class="v r">3 магаз.</span><span class="d">Можна перемістити з 2 магазинів поруч</span></div>
+      <div class="rl" style="animation-delay:.45s"><span class="k">Поставка запізнюється</span><span class="v r">+1 день</span><span class="d">Молочна група · зачіпає 6 магазинів</span></div>
+      <div class="rl" style="animation-delay:.7s"><span class="k">Строк спливає ≤ 3 дні</span><span class="v">210 од.</span><span class="d">4 магазини · варто вирішити сьогодні</span></div>
+      <div class="rl" style="animation-delay:.95s"><span class="k">Платежі до п'ятниці</span><span class="v">1,2 млн</span><span class="d">Доступно зараз 0,9 млн · очікуємо 0,4 млн</span></div>
+      <div class="rl" style="animation-delay:1.2s"><span class="k">Доручення вчора</span><span class="v g">14 з 17</span><span class="d">3 не виконано · відповідальні відомі</span></div>
+      <div class="rt"><span>Чекає вашого рішення</span><span>2 питання</span></div>
+      <div class="bar" aria-hidden="true"></div>
+      <div class="rf">Демонстраційні дані, не показники мережі</div>
+    </div>
+  </div>
+</section>
+
+<!-- NOW -->
+<section class="band" id="now">
+  <div class="wrap">
+    <div class="head2 rv">
+      <h2>Зараз інформація живе в трьох місцях</h2>
+      <p class="lead">Так працює більшість мереж такого розміру. Дані є, але щоб скласти з них одну відповідь, хтось має зібрати, звести і перепитати.</p>
+    </div>
+    <div class="now">
+      <div class="src rv">
+        <div class="ic" style="background:#d6402b">1С</div>
+        <h3>1С Бухгалтерія</h3>
+        <p>Продажі, залишки, борги, платежі. Точні цифри, але щоб побачити картину, їх треба вивантажити і звести.</p>
+        <p class="pain">Відповідь є, але її треба чекати.</p>
+      </div>
+      <div class="src rv">
+        <div class="ic" style="background:#12804a">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+        </div>
+        <h3>Таблиці</h3>
+        <p>Плани, замовлення, звіти магазинів. Кожен підрозділ веде свої, у кожного своя версія.</p>
+        <p class="pain">Яка з таблиць остання і правильна?</p>
+      </div>
+      <div class="src rv">
+        <div class="ic" style="background:#7360f2">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
+        </div>
+        <h3>Viber-чати</h3>
+        <p>Тут домовляються, повідомляють про нестачу, затримки й «зроблено». Але повідомлення швидко тонуть у стрічці.</p>
+        <p class="pain">Хто що пообіцяв і чи зробив?</p>
+      </div>
+    </div>
+    <div class="q rv">
+      <div class="qm" aria-hidden="true">?</div>
+      <p>Скільки часу зараз потрібно, щоб відповісти разом на три питання: де бракує товару, кому платимо цього тижня і чи виконали вчорашні доручення?
+      <small>Цифровий операційний директор відповідає на них за хвилину, з посиланням на джерело.</small></p>
+    </div>
+  </div>
+</section>
+
+<!-- SCALE -->
+<section class="band soft" id="scale">
+  <div class="wrap">
+    <div class="head2 rv">
+      <h2>Масштаб, де ручне зведення вже не встигає</h2>
+      <p class="lead">Три мережі, десятки міст і сіл, склад, постачальники й кілька компаній. Чим більше точок, тим дорожче кожне запізнення з рішенням.</p>
+    </div>
+    <div class="scale rv">
+      <div class="sc"><b>80</b><span>магазинів трьох мереж, кінець І кв. 2025</span></div>
+      <div class="sc"><b>3</b><span>мережі: «Квара», «Фундук», «Ринг»</span></div>
+      <div class="sc"><b class="nw">1,35 млрд</b><span>грн доходу ПП «Бролія» за 2025 рік</span></div>
+      <div class="sc"><b>≈1%</b><span>чиста рентабельність ПП «Бролія» за 2025 рік</span></div>
+    </div>
+    <div class="scnote rv">
+      <p>Коли з кожної гривні виручки лишається близько копійки прибутку, вчасно помічений дефіцит, зайвий запас чи прострочений платіж мають пряму ціну.</p>
+      <small>Джерела: відкриті дані Опендатабот (ПП «Бролія», ЄДРПОУ 43517850), All Retail (кількість магазинів). Дохід і прибуток стосуються лише ПП «Бролія», не всієї групи.</small>
+    </div>
+  </div>
+</section>
+
+<!-- HOW -->
+<section class="band" id="how">
+  <div class="wrap">
+    <div class="head2 rv">
+      <h2>Одна картина з усіх джерел</h2>
+      <p class="lead">Ваші програми продовжують працювати як працювали. Цифровий директор щодня збирає з них потрібне, зводить в одну картину і перетворює на зрозумілі відповіді та задачі.</p>
+    </div>
+    <div class="flow rv" id="flow">
+      <svg class="lines" id="lines" aria-hidden="true"></svg>
+      <div class="col srcs">
+        <h3>Звідки бере інформацію</h3>
+        <div class="node" data-n="s"><i></i><div>1С Бухгалтерія<small>продажі, залишки, борги</small></div></div>
+        <div class="node" data-n="s"><i></i><div>Таблиці<small>плани, замовлення, звіти</small></div></div>
+        <div class="node" data-n="s"><i></i><div>Viber-чати<small>домовленості, нестачі, «зроблено»</small></div></div>
+        <div class="node later" data-n="s"><i></i><div>Каси і склад РЦ<small>продажі за день, рух товару</small></div></div>
+        <div class="node later" data-n="s"><i></i><div>Постачальники (EDIN)<small>замовлено, відвантажено, отримано</small></div></div>
+        <div class="node later" data-n="s"><i></i><div>Банк і договори<small>гроші на рахунках, строки оплат</small></div></div>
+      </div>
+      <div class="arrow" aria-hidden="true">↓</div>
+      <div class="core" id="core"><div><b>Цифровий операційний директор</b><span>одна перевірена картина мережі</span></div></div>
+      <div class="arrow" aria-hidden="true">↓</div>
+      <div class="col outs">
+        <h3>Що робить для керівників</h3>
+        <div class="out" data-n="o"><b>Бачить</b><p>Що змінилось за ніч і де потрібна увага.</p></div>
+        <div class="out" data-n="o"><b>Пояснює</b><p>Відповідає на питання звичайною мовою, з цифрами і джерелом.</p></div>
+        <div class="out" data-n="o"><b>Доручає</b><p>Після вашого «так» ставить задачу відповідальному зі строком.</p></div>
+        <div class="out" data-n="o"><b>Перевіряє</b><p>Стежить за виконанням і нагадує, поки результат не підтвердиться.</p></div>
+      </div>
+    </div>
+    <div class="legend rv"><span><i></i>Вже є у вас: почнемо з цього</span><span><i class="l"></i>Підключимо далі, за погодженням</span></div>
+
+    <div class="steps rv">
+      <div class="st"><b>Побачити</b><span>Помітити зміну: дефіцит, затримку, борг.</span></div>
+      <div class="st"><b>Зрозуміти</b><span>Показати причину і на яких даних висновок.</span></div>
+      <div class="st"><b>Погодити</b><span>Керівник вирішує, що робимо.</span></div>
+      <div class="st"><b>Доручити</b><span>Задача отримує відповідального і строк.</span></div>
+      <div class="st"><b>Перевірити</b><span>Результат підтверджено даними, не словами.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ROLES -->
+<section class="band soft" id="roles">
+  <div class="wrap">
+    <div class="head2 rv">
+      <h2>Кожен керівник бачить своє</h2>
+      <p class="lead">Основа одна, а відповіді різні. Доступ налаштовується за посадою: фінансові дані бачать лише ті, кому вони потрібні.</p>
+    </div>
+    <div class="rhd"><span>Хто</span><span>Його головне питання</span><span>Що отримує щодня</span></div>
+    <div class="roles">
+      <div class="role rv"><h3>Власник</h3><p class="rq">Що з бізнесом і яке рішення потрібне від мене?</p><p>Коротка картина по всій мережі, головні відхилення в гривнях і стан їх вирішення.</p></div>
+      <div class="role rv"><h3>Виконавчий директор</h3><p class="rq">Чи узгоджено працюють закупівлі, склад, магазини й фінанси?</p><p>Спільні пріоритети підрозділів, хто кого чекає, які рішення зависли.</p></div>
+      <div class="role rv"><h3>Операційний директор</h3><p class="rq">Де дефіцит, надлишок, затримка чи невиконане доручення?</p><p>Список конкретних ситуацій по магазинах, містах і кураторах, з переходом до деталей.</p></div>
+      <div class="role rv"><h3>Фінансовий директор</h3><p class="rq">Кому і коли платимо, хто винен нам, скільки є грошей?</p><p>Календар платежів і надходжень, прострочені борги, розбіжності для перевірки.</p></div>
+      <div class="role rv"><h3>Куратор, директор магазину</h3><p class="rq">Що треба зробити сьогодні і до котрої?</p><p>Зрозумілі задачі у своїй зоні, з поясненням навіщо, і кнопка «виконано».</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- DOES -->
+<section class="band" id="does">
+  <div class="wrap">
+    <div class="head2 rv">
+      <h2>Що він бере на себе щодня</h2>
+      <p class="lead">Шість напрямів, де мережа найчастіше втрачає час і гроші. Остаточне рішення завжди ухвалює людина: система готує факти й пропозицію.</p>
+    </div>
+    <div class="scn">
+      <article class="card rv"><span class="tg">Товар</span><p class="cq">«Чому в одному магазині товар закінчився, а в іншому лежить?»</p><p>Порівнює залишки, темп продажів і найближчі поставки. Підказує, звідки, куди і скільки перемістити.</p><p class="gain"><b>Користь:</b> товар є на полиці, менше зайвих закупівель.</p></article>
+      <article class="card rv"><span class="tg">Постачання</span><p class="cq">«Що ми замовили і що реально приїде?»</p><p>Слідкує за шляхом: замовлено, підтверджено, відвантажено, отримано. Одразу показує, які магазини зачепить затримка.</p><p class="gain"><b>Користь:</b> менше дзвінків-уточнень, зрив поставки видно заздалегідь.</p></article>
+      <article class="card rv"><span class="tg">Строки і списання</span><p class="cq">«Що може не встигнути продатися?»</p><p>Помічає повільний товар із близьким строком і незвичні списання. Пропонує: перемістити, змінити замовлення або погодити уцінку.</p><p class="gain"><b>Користь:</b> є час діяти до того, як товар стане збитком.</p></article>
+      <article class="card rv"><span class="tg">Борги</span><p class="cq">«Кому винні ми і хто винен нам?»</p><p>Один список: сума, документ, строк, прострочення, аванси і спірні суми. Окремо по кожній компанії групи.</p><p class="gain"><b>Користь:</b> жоден строк оплати чи повернення не загубиться.</p></article>
+      <article class="card rv"><span class="tg">Гроші</span><p class="cq">«Чи вистачить грошей на платежі цього тижня?»</p><p>Показує гроші, які вже є, окремо від тих, що лише очікуються. Заздалегідь попереджає про можливу нестачу.</p><p class="gain"><b>Користь:</b> час домовитись, а не гасити пожежу в п'ятницю.</p></article>
+      <article class="card rv"><span class="tg">Доручення</span><p class="cq">«Ми домовились. Це зробили?»</p><p>Кожне рішення отримує відповідального і строк. Система нагадує сама і перевіряє результат у даних.</p><p class="gain"><b>Користь:</b> менше повторних дзвінків, видно все незакрите.</p></article>
+    </div>
+    <p class="extra rv">Далі, після погодження джерел, можна додати маржу і витрати по магазинах, звірку кас із надходженнями, знижки та повернення.</p>
+  </div>
+</section>
+
+<!-- ASK -->
+<section class="band soft" id="ask">
+  <div class="wrap">
+    <div class="head2 rv">
+      <h2>Просто запитайте, як колегу</h2>
+      <p class="lead">Жодних звітів і фільтрів. Пишете питання у звичному месенджері, отримуєте відповідь із цифрами, джерелом і часом оновлення. Натисніть на питання нижче.</p>
+    </div>
+    <div class="demo2">
+      <div class="phone rv">
+        <div class="ph-top">
+          <div class="av">ОД</div>
+          <div><b>Операційний директор</b><small>онлайн · дані оновлено о 07:55</small></div>
+          <span class="demo" style="margin-left:auto">Демо</span>
+        </div>
+        <div class="msgs" id="msgs" aria-live="polite"></div>
+        <div class="chips" id="chips"></div>
+      </div>
+
+      <div class="side">
+        <div class="rv">
+          <h3>Приклад: перемістити товар</h3>
+          <p>Однаковий товар у двох магазинах. Система рахує, на скільки днів вистачить запасу, і пропонує переміщення. Керівник погоджує, команда оформлює і підтверджує отримання.</p>
+        </div>
+        <div class="tr rv">
+          <div class="trbar">
+            <span class="demo">Демонстраційні дані</span>
+            <div class="seg" role="group" aria-label="Стан">
+              <button type="button" id="b-before" aria-pressed="true">До</button>
+              <button type="button" id="b-after" aria-pressed="false">Після переміщення</button>
+            </div>
+          </div>
+          <div class="trrow"><b>Магазин А</b><div class="trk"><div class="fill" id="fa" style="background:var(--g)"></div></div><span class="days" id="da"></span></div>
+          <div class="trrow"><b>Магазин Б</b><div class="trk"><div class="fill" id="fb" style="background:var(--red)"></div></div><span class="days r" id="db"></span></div>
+          <p class="trnote" id="tn"></p>
+        </div>
+        <div class="pay rv">
+          <h3 style="font-size:18px;margin-bottom:8px">Приклад: платіж у п'ятницю</h3>
+          <div class="payrow"><span>Погоджений платіж постачальнику</span><b>180 000 грн</b></div>
+          <div class="payrow"><span>Гроші, які є зараз</span><b>120 000 грн</b></div>
+          <div class="payrow"><span>Очікуємо, але ще не отримали</span><b>90 000 грн</b></div>
+          <div class="payrow t"><span>Не вистачає без очікуваних грошей</span><b>60 000 грн</b></div>
+          <p class="trnote">Фінансовий директор отримує питання заздалегідь: перевірити надходження, знайти джерело або домовитись про інший строк. Платіж робить людина. <span class="demo">Демо</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TASKS -->
+<section class="band" id="tasks">
+  <div class="wrap">
+    <div class="head2 rv">
+      <h2>Доручення більше не губляться в чатах</h2>
+      <p class="lead">Ситуація, рішення, відповідальний, результат. Увесь шлях видно, і ніхто не мусить пам'ятати, кому що нагадати.</p>
+    </div>
+    <div class="track">
+      <div class="tk rv"><div class="bx"><span class="no">1 · Ситуація</span><b>Магазину Б бракує товару</b><p>Запасу на один день, поставка лише в четвер.</p></div></div>
+      <div class="tk rv"><div class="bx"><span class="no">2 · Рішення</span><b>Операційний директор погодив</b><p>Перемістити 24 од. з магазину А.</p><div class="msg">Задача: куратор Олена, до 14:00</div></div></div>
+      <div class="tk rv"><div class="bx"><span class="no">3 · Виконання</span><b>«Відправили» у Viber</b><p>Система фіксує відповідь, але ще не закриває задачу.</p><div class="msg">Статус: відправлено, чекаємо підтвердження</div></div></div>
+      <div class="tk ok rv"><div class="bx"><span class="no">4 · Результат</span><b>Підтверджено даними</b><p>Магазин Б прийняв товар, залишок в обліку оновився.</p><span class="stamp">ВИКОНАНО</span></div></div>
+    </div>
+    <div class="diff rv">
+      <div><b>«Готово» в чаті</b>Це лише слова. Раніше на цьому все закінчувалось, і ніхто не знав, чи справді зроблено.</div>
+      <div><b>Підтверджений результат</b>Задача закривається, коли зміну видно в даних: товар прийнято, оплату проведено, залишок оновився.</div>
+    </div>
+  </div>
+</section>
+
+<!-- SAFE -->
+<section class="band soft" id="safe">
+  <div class="wrap">
+    <div class="head2 rv">
+      <h2>Дані й рішення під вашим контролем</h2>
+      <p class="lead">Система допомагає побачити й підготувати рішення. Вона не платить, не закуповує і не змінює ціни сама.</p>
+    </div>
+    <div class="safe">
+      <div class="rules">
+        <div class="rule rv"><svg viewBox="0 0 44 44" fill="none"><rect width="44" height="44" rx="12" fill="var(--g)"/><path d="M15 21v-4a7 7 0 0 1 14 0v4M13 21h18v12H13z" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/></svg><div><b>Доступ за посадою</b><p>Куратор бачить свої магазини, фінансовий директор бачить гроші. Власник бачить усе.</p></div></div>
+        <div class="rule rv"><svg viewBox="0 0 44 44" fill="none"><rect width="44" height="44" rx="12" fill="var(--g)"/><path d="M14 23l5 5 11-12" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Важливі рішення ухвалюють люди</b><p>Платежі, закупівлі, переміщення і уцінки погоджують відповідальні керівники.</p></div></div>
+        <div class="rule rv"><svg viewBox="0 0 44 44" fill="none"><rect width="44" height="44" rx="12" fill="var(--g)"/><path d="M13 15h18M13 22h18M13 29h11" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg><div><b>Кожна відповідь показує джерело</b><p>Звідки цифра, коли оновлено, а якщо даних бракує, це прямо сказано. Порожнє ніколи не видається за нуль.</p></div></div>
+        <div class="rule rv"><svg viewBox="0 0 44 44" fill="none"><rect width="44" height="44" rx="12" fill="var(--g)"/><path d="M12 17h20v13H12zM16 17v-3h12v3M17 23h10" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/></svg><div><b>Дані зберігаються там, де ви вирішите</b>
+          <div class="host"><div><b>Ваш сервер</b><span>дані не виходять за межі компанії</span></div><div><b>Сервер Sinaptic</b><span>у Польщі, за правилами захисту даних ЄС</span></div></div></div></div>
+      </div>
+      <div class="team rv">
+        <h3>Хто це робить</h3>
+        <p>Команда Sinaptic AI будує операційні системи на основі штучного інтелекту для бізнесу.</p>
+        <div class="ppl">
+          <div class="pp"><img src="img/founder-yuliy-hromyko.png" alt="Юлій Громико"><div><b>Юлій Громико</b><span>Founder, CTO</span></div></div>
+          <div class="pp"><img src="img/cofounder-serhiy-polonskyi.png" alt="Сергій Полонський"><div><b>Сергій Полонський</b><span>Co-founder, CGO</span></div></div>
+        </div>
+        <div class="bdg">
+          <figure><img src="img/badge-pecb-dpo.png" alt="PECB Data Protection Officer"><figcaption>Захист даних (DPO)</figcaption></figure>
+          <figure><img src="img/badge-pecb-ciso.png" alt="PECB CISO"><figcaption>Інформаційна безпека (CISO)</figcaption></figure>
+          <figure><img src="img/badge-pecb-iso-42001.png" alt="PECB ISO/IEC 42001"><figcaption>Керування ШІ (ISO 42001)</figcaption></figure>
+          <figure><img src="img/badge-pecb-iso-31000.png" alt="PECB ISO 31000"><figcaption>Керування ризиками (ISO 31000)</figcaption></figure>
+        </div>
+        <p class="usx">Підтверджена кваліфікація засновника. Досвід команди: <b>архітектура ШІ для цифрової клініки в США</b>, де дані, рішення і відповідальність теж мали бути під суворим контролем.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- START -->
+<section class="band" id="start">
+  <div class="wrap">
+    <div class="head2 rv">
+      <h2>Почнемо з кількох магазинів і перевіримо користь</h2>
+      <p class="lead">Не потрібно одразу змінювати всю мережу. Обираємо невелику частину, запускаємо, вимірюємо результат і разом вирішуємо, чи розширювати.</p>
+    </div>
+    <div class="pilot">
+      <div class="pbox rv">
+        <div class="big">5–8 магазинів<small>різних мереж і форматів, плюс розподільчий центр</small></div>
+        <ol>
+          <li><div><b>Залишки і переміщення</b><span>Чи швидше знаходимо, де бракує, а де забагато.</span></div></li>
+          <li><div><b>Платежі й борги</b><span>Чи бачимо разом найближчі оплати і надходження.</span></div></li>
+          <li><div><b>Виконання доручень</b><span>Чи доходить кожна ситуація до підтвердженого результату.</span></div></li>
+        </ol>
+      </div>
+      <div>
+        <div class="road">
+          <div class="rd rv"><b>Зустріч і вибір ситуацій</b><span>Ваші 3–5 ситуацій, які команда хоче перестати пропускати.</span></div>
+          <div class="rd rv"><b>Перевірка даних</b><span>Дивимось, що є в 1С, таблицях і чатах, як їх під'єднати.</span></div>
+          <div class="rd rv"><b>Перші відповіді</b><span>Звіряємо відповіді системи з документами разом з вашою командою.</span></div>
+          <div class="rd rv"><b>Робота в щоденному режимі</b><span>Ранкові звіти, питання, задачі й нагадування.</span></div>
+          <div class="rd rv" style="padding-bottom:0"><b>Вимірювання і рішення</b><span>Порівнюємо «до» і «після», вирішуємо про розширення.</span></div>
+        </div>
+        <div class="need rv"><b>Що потрібно від вас для старту</b>
+          <ul>
+            <li>Відповідальний керівник і представник фінансів</li>
+            <li>Людина, яка знає 1С і де лежать таблиці</li>
+            <li>Список магазинів, складів і компаній групи</li>
+            <li>Приклади звітів і кілька реальних ситуацій</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="meas rv">
+      <table>
+        <thead><tr><th>Що вимірюємо</th><th>Як зрозуміти, що стало краще</th><th>До</th><th>Після</th></tr></thead>
+        <tbody>
+          <tr><td>Час керівників на збір звітів</td><td>Менше годин на зведення і уточнення</td><td class="e">заміряємо</td><td class="e">після пілота</td></tr>
+          <tr><td>Швидкість реакції</td><td>Від появи проблеми до погодженої дії</td><td class="e">заміряємо</td><td class="e">після пілота</td></tr>
+          <tr><td>Дні без потрібного товару</td><td>Менше днів дефіциту по вибраних товарах</td><td class="e">заміряємо</td><td class="e">після пілота</td></tr>
+          <tr><td>Прострочені платежі і борги</td><td>Менше прострочень, швидша звірка</td><td class="e">заміряємо</td><td class="e">після пілота</td></tr>
+          <tr><td>Виконані доручення</td><td>Частка задач, закритих вчасно і з підтвердженням</td><td class="e">заміряємо</td><td class="e">після пілота</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="grow rv">Цифри «до» фіксуємо на старті, «після» на тих самих магазинах і періодах. Жодних обіцяних відсотків наперед. Якщо модель себе доведе, її можна розширити на всю мережу та інші бізнеси групи.</p>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="band cta" id="contact">
+  <div class="wrap">
+    <div class="rv">
+      <h2>Зустрінемось і розберемо на прикладах вашої мережі</h2>
+      <p class="cond">Обсяг першого запуску, джерела даних і умови співпраці формуються індивідуально під структуру групи. <b>Деталі обговоримо під час зустрічі.</b></p>
+    </div>
+    <div class="ccard rv">
+      <div class="who"><img src="img/cofounder-serhiy-polonskyi.png" alt="Сергій Полонський"><div><b>Сергій Полонський</b><span>Co-founder, CGO · Sinaptic AI</span></div></div>
+      <div class="copy"><span>+380 67 716 22 24</span><button type="button" data-copy="+380677162224">Копіювати</button></div>
+      <div class="copy"><span>sergiy@sinaptic.ai</span><button type="button" data-copy="sergiy@sinaptic.ai">Копіювати</button></div>
+      <div class="msgr">
+        <a class="tg" href="https://t.me/+380677162224" target="_blank" rel="noopener">Telegram</a>
+        <a class="wa" href="https://wa.me/380677162224" target="_blank" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="band">
+  <div class="wrap"><span>© 2026 Sinaptic AI · Пропозиція для групи компаній «Квара», «Фундук», «Ринг»</span><span>Демонстраційні дані на сторінці позначені окремо</span></div>
+</footer>
+
+<a class="fab" href="tel:+380677162224" data-call aria-label="Зателефонувати Сергію Полонському">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>
+</a>
+<div class="calltoast" id="calltoast" role="status" hidden>
+  <span>Телефон Сергія: <b>+380 67 716 22 24</b></span>
+  <button type="button" id="ct-copy">Копіювати</button>
+  <button type="button" id="ct-x" aria-label="Закрити">×</button>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.body.classList.remove('no-js');
+
+/* reveal */
+const rvs=document.querySelectorAll('.rv');
+if('IntersectionObserver' in window && !RM){
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{rootMargin:'0px 0px -8% 0px'});
+  rvs.forEach(el=>io.observe(el));
+}else rvs.forEach(el=>el.classList.add('in'));
+
+/* flow lines */
+const flow=$('flow'),svg=$('lines'),core=$('core');
+const NS='http://www.w3.org/2000/svg';
+function drawFlow(){
+  if(getComputedStyle(svg).display==='none'){svg.innerHTML='';return;}
+  const F=flow.getBoundingClientRect(),C=core.getBoundingClientRect();
+  const cx=C.left+C.width/2-F.left,cy=C.top+C.height/2-F.top,r=C.width/2;
+  let h='';const paths=[];
+  flow.querySelectorAll('[data-n]').forEach((n,i)=>{
+    const R=n.getBoundingClientRect(),y=R.top+R.height/2-F.top;
+    let d;
+    if(n.dataset.n==='s'){const x=R.right-F.left,ex=cx-r*.92,ey=cy+(y-cy)*.35;d=`M${x},${y} C${(x+ex)/2},${y} ${(x+ex)/2},${ey} ${ex},${ey}`;}
+    else{const x=R.left-F.left,sx=cx+r*.92,sy=cy+(y-cy)*.35;d=`M${sx},${sy} C${(sx+x)/2},${sy} ${(sx+x)/2},${y} ${x},${y}`;}
+    const later=n.classList.contains('later');
+    h+=`<path id="fp${i}" d="${d}" class="${later?'dash':''}"/>`;
+    paths.push({i,later});
+  });
+  if(!RM){paths.forEach(p=>{const dur=(2.6+(p.i%3)*.5).toFixed(1);h+=`<circle r="${p.later?3.5:4.5}" class="dot" opacity="${p.later?.6:1}"><animateMotion dur="${dur}s" begin="${(p.i*.37).toFixed(2)}s" repeatCount="indefinite"><mpath href="#fp${p.i}"/></animateMotion></circle>`;});}
+  svg.innerHTML=h;
+}
+const fro=new ResizeObserver(drawFlow);fro.observe(flow);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawFlow);
+
+/* chat */
+const QA=[
+ {q:'Що сьогодні потребує моєї уваги?',a:'<b>Три питання на сьогодні:</b><ul><li>У 3 магазинах «Фундук» закінчується кава, поставка лише в четвер. Можна перемістити з 2 магазинів «Квара» поруч.</li><li>Постачальник молочної групи підтвердив поставку на день пізніше: зачепить 6 магазинів.</li><li>До п\'ятниці платежів на 1,2 млн грн, доступно 0,9 млн. Потрібне ваше рішення щодо черговості.</li></ul><span class="act">Запропонувати задачі відповідальним?</span><span class="srcl">Джерела: 1С (залишки на 07:40), Viber-чат постачання (вчора 18:12), таблиця платежів</span>'},
+ {q:'Де товар закінчиться до наступної поставки?',a:'<b>7 позицій у 5 магазинах</b> закінчаться раніше, ніж приїде поставка. Найгостріше:<ul><li>Кава мелена 250 г: «Фундук», 3 магазини, запасу на 1 день.</li><li>Олія 1 л: «Ринг», Коростень, запасу на 2 дні.</li></ul>Для кави є надлишок у двох магазинах «Квара»: 24 і 18 одиниць можна перемістити без ризику для них.<span class="act">Підготувати переміщення на погодження?</span><span class="srcl">Джерела: 1С (залишки, продажі за 14 днів), графік поставок</span>'},
+ {q:'Кому платимо цього тижня?',a:'<b>Цього тижня 9 платежів на 1,2 млн грн.</b><ul><li>Найбільший: постачальник бакалії, 180 000 грн, у п\'ятницю.</li><li>2 платежі вже прострочені на 3 дні, разом 64 000 грн.</li></ul>Зараз доступно 0,9 млн грн, ще 0,4 млн очікуємо, але вони не підтверджені.<span class="act">Показати варіанти черговості для фіндиректора?</span><span class="srcl">Джерела: 1С (кредиторська заборгованість), банківська виписка на 07:30</span>'},
+ {q:'Хто не виконав учорашні доручення?',a:'<b>Вчора 17 доручень, 14 закрито з підтвердженням.</b> Не виконано:<ul><li>Куратор Житомир-Північ: перевірка списань, строк минув о 18:00.</li><li>Склад РЦ: повернення постачальнику, «зроблено» в чаті, але документа ще немає.</li><li>Магазин у Бердичеві: фото викладки не надіслано.</li></ul><span class="act">Надіслати нагадування відповідальним?</span><span class="srcl">Джерела: задачі системи, Viber-чати кураторів</span>'}
+];
+const msgs=$('msgs'),chips=$('chips');
+function bubble(cls,html){const d=document.createElement('div');d.className='m '+cls;d.innerHTML=html;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;}
+function ask(i,instant){
+  const it=QA[i];bubble('u',it.q);
+  chips.querySelectorAll('button').forEach(b=>b.disabled=true);
+  if(instant){bubble('a',it.a);done(i);return;}
+  const t=bubble('a','<span class="typing"><i></i><i></i><i></i></span>');
+  setTimeout(()=>{t.innerHTML=it.a;msgs.scrollTop=msgs.scrollHeight;done(i);},RM?0:1100);
+}
+function done(i){chips.querySelectorAll('button').forEach(b=>{b.disabled=b.dataset.i==String(i)?true:false;});used.add(i);chips.querySelectorAll('button').forEach(b=>{if(used.has(+b.dataset.i))b.disabled=true;});if(used.size===QA.length){const r=document.createElement('button');r.className='chip';r.type='button';r.textContent='Почати спочатку';r.onclick=reset;chips.appendChild(r);}}
+const used=new Set();
+function reset(){msgs.innerHTML='';used.clear();chips.innerHTML=QA.map((x,i)=>`<button type="button" class="chip" data-i="${i}">${x.q}</button>`).join('');chips.querySelectorAll('button').forEach(b=>b.onclick=()=>ask(+b.dataset.i));bubble('a','Доброго ранку! Я бачу всю мережу: товар, поставки, гроші й доручення. Що вас цікавить?');ask(0,true);}
+reset();
+
+/* transfer */
+const S={before:{a:80,b:6,ad:20,bd:1,n:'У магазині Б запасу <b>на 1 день</b>, у магазині А <b>на 20 днів</b>. Пропозиція: перемістити 24 одиниці з А до Б.'},
+ after:{a:56,b:30,ad:14,bd:5,n:'Після переміщення: А має запас <b>на 14 днів</b>, Б <b>на 5 днів</b>, до наступної поставки вистачає обом. Перед погодженням перевіряємо поставки, строки і вартість доставки.'}};
+function tr(k){const s=S[k];$('fa').style.width=(s.a/80*100)+'%';$('fa').textContent=s.a+' од.';$('fb').style.width=Math.max(s.b/80*100,17)+'%';$('fb').textContent=s.b+' од.';$('fb').style.background=k==='after'?'var(--g)':'var(--red)';$('da').textContent=s.ad+' дн.';$('db').textContent=s.bd+(s.bd===1?' день':' дн.');$('db').className='days'+(k==='after'?'':' r');$('tn').innerHTML=s.n+' Продаж: А 4 од./день, Б 6 од./день.';$('b-before').setAttribute('aria-pressed',k==='before');$('b-after').setAttribute('aria-pressed',k==='after');}
+$('b-before').onclick=()=>tr('before');$('b-after').onclick=()=>tr('after');tr('before');
+
+/* copy */
+function copyText(v,btn){const ok=()=>{if(btn){const t=btn.textContent;btn.textContent='Скопійовано';setTimeout(()=>btn.textContent=t,1500);}};try{navigator.clipboard.writeText(v).then(ok,()=>{});}catch(e){}}
+document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>copyText(b.dataset.copy,b)));
+
+/* call fallback */
+const toast=$('calltoast');let tm=null;
+document.querySelectorAll('[data-call]').forEach(a=>a.addEventListener('click',()=>{
+  clearTimeout(tm);const t0=Date.now();
+  tm=setTimeout(()=>{if(document.visibilityState==='visible'&&Date.now()-t0<2500)toast.hidden=false;},900);
+}));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')clearTimeout(tm);});
+$('ct-copy').onclick=e=>copyText('+380677162224',e.currentTarget);
+$('ct-x').onclick=()=>{toast.hidden=true;};
+}
+</script>
+</body>
+</html>
