@@ -452,9 +452,18 @@ def main() -> int:
         print("Немає нових кандидатів.")
         return 1
 
-    for story in select_story(candidates, recent_titles):
+    # Економія: спершу (безкоштовно) пробуємо прочитати сторінки всіх обраних історій.
+    # Ті, що читаються напряму, йдуть першими; платний веб-пошук — лише якщо таких немає.
+    picked = select_story(candidates, recent_titles)
+    for story in picked:
+        story["_fetched"] = fetch_article(story["url"])
+    readable = [s for s in picked if len(s["_fetched"][0]) >= 1500]
+    queue = readable + [s for s in picked if s not in readable]
+    print(f"[story] читаються напряму: {len(readable)} з {len(picked)}")
+
+    for story in queue:
         print(f"[story] {story['title']}  {story['url']}")
-        text, image, final_url = fetch_article(story["url"])
+        text, image, final_url = story.pop("_fetched")
         if len(text) < 1500:
             print("[story] сторінка недоступна або коротка — досліджую через веб-пошук")
             researched = research_with_web(story)
