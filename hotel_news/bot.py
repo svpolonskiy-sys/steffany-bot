@@ -158,7 +158,7 @@ def collect_candidates(state: list[dict]) -> list[dict]:
 # ---------------------------------------------------------------------------
 
 class Selection(BaseModel):
-    ranking: list[int] = Field(description="Номери 3 найкращих кандидатів, від найкращого")
+    ranking: list[int] = Field(description="Номери 5 найкращих кандидатів, від найкращого")
     reason: str = Field(description="Одне речення: чому перший варіант найкращий")
 
 
@@ -206,11 +206,11 @@ def select_story(candidates: list[dict], recent_titles: list[str]) -> list[dict]
     )
     if resp.stop_reason == "refusal" or resp.parsed_output is None:
         print("[select] модель не повернула вибір, беру топ за ключовими словами")
-        return candidates[:3]
+        return candidates[:5]
     sel = resp.parsed_output
     print(f"[select] {sel.ranking} — {sel.reason}")
     picked = [candidates[i] for i in sel.ranking if 0 <= i < len(candidates)]
-    return picked or candidates[:3]
+    return picked or candidates[:5]
 
 
 # ---------------------------------------------------------------------------
@@ -276,6 +276,9 @@ def research_with_web(story: dict) -> str:
 # ---------------------------------------------------------------------------
 
 class Post(BaseModel):
+    enough_facts: bool = Field(description="true, якщо в матеріалі є конкретика (хто, що, де, "
+                               "деталі чи цифри) для повноцінного поста; false — якщо лише заголовок "
+                               "і загальні слова")
     emoji: str = Field(description="Одне доречне емодзі для заголовка")
     headline: str = Field(description="Заголовок-гачок, до 70 символів, без емодзі")
     paragraphs: list[str] = Field(description="2-3 короткі абзаци, кожен 1-3 речення")
@@ -306,6 +309,9 @@ WRITER_SYSTEM = """Ти пишеш пости для Telegram-каналу Sinap
 Правила:
 • Якщо історії більше двох тижнів, не подавай її як сьогоднішню новину: природно вкажи час \
 («цієї весни», «торік у грудні») або подай як історію чи кейс.
+• Якщо матеріалу замало для цікавого поста з конкретикою, постав enough_facts=false. \
+Ніколи не пиши в пості, що «подробиць обмаль» чи «деталей немає».
+• Посилання на джерело — лише пряме на статтю видання, не на news.google.com.
 • Лише факти з наданого матеріалу. Нічого не вигадуй: ні цифр, ні цитат, ні назв.
 • Терміни пояснюй людською мовою в 2-3 словах (напр. «чат-бот, що відповідає гостям 24/7»).
 • Короткі речення. Без канцеляриту, кліше («у сучасному світі», «не секрет, що»), \
@@ -398,6 +404,11 @@ def main() -> int:
             print("[story] сторінка недоступна або коротка — досліджую через веб-пошук")
             researched = research_with_web(story)
             text = f"{text}\n\n{researched}".strip()
+            m = re.search(r"SOURCE_URL:\s*(https?://\S+)", researched)
+            if m and "news.google.com" not in m.group(1):
+                final_url = m.group(1).rstrip(").,>")
+                if not image:
+                    _, image, final_url = fetch_article(final_url)
         facts = text or story["summary"]
         if len(facts) < 300:
             print("[story] замало фактів, беру наступну історію")
@@ -405,8 +416,11 @@ def main() -> int:
         story["url"] = final_url
 
         post = write_post(story, facts, recent_titles)
-        if post is None:
+        if post is None or not post.enough_facts:
+            print("[story] замало конкретики для поста, беру наступну історію")
             continue
+        if "news.google.com" in post.source_url:
+            post.source_url = final_url
         if not image and post.source_url and post.source_url != final_url:
             _, image, _ = fetch_article(post.source_url)
 
