@@ -46,6 +46,31 @@ UA = "Mozilla/5.0 (compatible; SinapticHotelNewsBot/1.0)"
 
 client = anthropic.Anthropic()
 
+# Облік витрат: ціни Claude Opus 5.5 за 1 млн токенів і за веб-пошук
+PRICE_IN, PRICE_OUT, PRICE_CACHE_READ, PRICE_CACHE_WRITE = 4.00, 20.00, 0.20, 5.00
+PRICE_PER_SEARCH = 0.01
+USAGE = {"input": 0, "output": 0, "cache_read": 0, "cache_write": 0, "searches": 0, "calls": 0}
+
+
+def track(resp) -> None:
+    u = resp.usage
+    USAGE["calls"] += 1
+    USAGE["input"] += u.input_tokens or 0
+    USAGE["output"] += u.output_tokens or 0
+    USAGE["cache_read"] += getattr(u, "cache_read_input_tokens", 0) or 0
+    USAGE["cache_write"] += getattr(u, "cache_creation_input_tokens", 0) or 0
+    stu = getattr(u, "server_tool_use", None)
+    USAGE["searches"] += (getattr(stu, "web_search_requests", 0) or 0) if stu else 0
+
+
+def cost_report() -> str:
+    usd = (USAGE["input"] * PRICE_IN + USAGE["output"] * PRICE_OUT
+           + USAGE["cache_read"] * PRICE_CACHE_READ + USAGE["cache_write"] * PRICE_CACHE_WRITE) / 1e6
+    usd += USAGE["searches"] * PRICE_PER_SEARCH
+    return (f"[cost] викликів: {USAGE['calls']}, вхід: {USAGE['input']:,} ток., "
+            f"кеш: {USAGE['cache_read']:,}/{USAGE['cache_write']:,}, вихід: {USAGE['output']:,} ток., "
+            f"веб-пошуків: {USAGE['searches']} → ≈ ${usd:.3f}")
+
 
 # ---------------------------------------------------------------------------
 # Стан: що вже публікували
@@ -204,6 +229,7 @@ def select_story(candidates: list[dict], recent_titles: list[str]) -> list[dict]
         }],
         output_format=Selection,
     )
+    track(resp)
     if resp.stop_reason == "refusal" or resp.parsed_output is None:
         print("[select] модель не повернула вибір, беру топ за ключовими словами")
         return candidates[:5]
@@ -263,6 +289,7 @@ def research_with_web(story: dict) -> str:
             model=MODEL, max_tokens=16000, output_config={"effort": "medium"},
             tools=tools, messages=messages,
         )
+        track(resp)
         if resp.stop_reason != "pause_turn":
             break
         messages.append({"role": "assistant", "content": resp.content})
@@ -348,6 +375,7 @@ def write_post(story: dict, facts: str, recent_titles: list[str]) -> Post | None
         }],
         output_format=Post,
     )
+    track(resp)
     if resp.stop_reason == "refusal":
         return None
     return resp.parsed_output
@@ -461,4 +489,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        code = main()
+    finally:
+        print(cost_report())
+    sys.exit(code)
