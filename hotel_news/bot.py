@@ -480,6 +480,7 @@ def publish(text: str, image: str | None) -> int:
 
 DRAFT_FILE = Path(__file__).parent / "state" / "draft.json"
 MOD_FILE = Path(__file__).parent / "state" / "moderation.json"
+REACTIONS_FILE = Path(__file__).parent / "state" / "reactions.json"
 AUTO_PUBLISH_AFTER = timedelta(hours=3)   # чернетка о 8:00 -> автопублікація об 11:00
 MIN_REVIEW_TIME = timedelta(minutes=30)   # нова версія чернетки — щонайменше 30 хв на перегляд
 
@@ -665,9 +666,23 @@ def cmd_moderate() -> int:
     admin_id = mod.get("admin_id")
 
     updates = tg("getUpdates", offset=mod.get("offset", 0), timeout=0,
-                 allowed_updates=["message", "callback_query"])["result"]
+                 allowed_updates=["message", "callback_query", "message_reaction_count"])["result"]
+    reactions = load_json(REACTIONS_FILE, {})
     for upd in updates:
         mod["offset"] = upd["update_id"] + 1
+        rc = upd.get("message_reaction_count")
+        if rc:  # лічильник реакцій під постом каналу (Telegram надсилає повний поточний стан)
+            if (rc["chat"].get("username") or "").lower() == CHANNEL_HANDLE.lower():
+                counts = {}
+                for r in rc.get("reactions", []):
+                    t = r["type"]
+                    key = t.get("emoji") or ("⭐" if t.get("type") == "paid" else "custom")
+                    counts[key] = counts.get(key, 0) + r["total_count"]
+                reactions[str(rc["message_id"])] = {
+                    "total": sum(counts.values()), "by_emoji": counts,
+                    "updated": now_utc().isoformat(timespec="seconds")}
+                print(f"[reactions] пост #{rc['message_id']}: {counts}")
+            continue
         msg, cb = upd.get("message"), upd.get("callback_query")
         sender = (msg or cb or {}).get("from", {})
         chat = (msg or {}).get("chat", {})
@@ -734,6 +749,8 @@ def cmd_moderate() -> int:
         publish_draft(state, draft, admin_id, "автоматично, відповіді не було")
 
     save_json(MOD_FILE, mod)
+    if reactions:
+        save_json(REACTIONS_FILE, reactions)
     if draft:
         save_json(DRAFT_FILE, draft)
     save_state(state)
