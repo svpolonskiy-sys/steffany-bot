@@ -415,6 +415,9 @@ def main() -> int:
         print(f"Символів: {visible_len(message)}, фото: {image or 'немає'}")
 
         if args.dry_run:
+            if os.environ.get("HOTEL_NEWS_BOT_TOKEN"):
+                me = tg("getMe")["result"]["username"]
+                print(f"[tg] токен бота дійсний: @{me} (пробний запуск, нічого не публікую)")
             return 0
         publish(message, image)
         state.append({
