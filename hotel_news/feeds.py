@@ -8,12 +8,20 @@ FEEDS = [
     "https://skift.com/feed/",
     "https://www.hoteldive.com/feeds/news/",
     # Google News: тематичні запити з акцентом на AI та автоматизацію
-    "https://news.google.com/rss/search?q=hotel+artificial+intelligence+when:7d&hl=en-US&gl=US&ceid=US:en",
-    "https://news.google.com/rss/search?q=hotel+robot+OR+%22AI+concierge%22+when:7d&hl=en-US&gl=US&ceid=US:en",
-    "https://news.google.com/rss/search?q=hospitality+automation+guest+experience+when:7d&hl=en-US&gl=US&ceid=US:en",
-    "https://news.google.com/rss/search?q=hotel+personalization+guests+when:7d&hl=en-US&gl=US&ceid=US:en",
-    "https://news.google.com/rss/search?q=%D0%B3%D0%BE%D1%82%D0%B5%D0%BB%D1%8C+%D1%88%D1%82%D1%83%D1%87%D0%BD%D0%B8%D0%B9+%D1%96%D0%BD%D1%82%D0%B5%D0%BB%D0%B5%D0%BA%D1%82+when:14d&hl=uk&gl=UA&ceid=UA:uk",
+    "https://news.google.com/rss/search?q=hotel+artificial+intelligence+when:{window}&hl=en-US&gl=US&ceid=US:en",
+    "https://news.google.com/rss/search?q=hotel+robot+OR+%22AI+concierge%22+when:{window}&hl=en-US&gl=US&ceid=US:en",
+    "https://news.google.com/rss/search?q=hospitality+automation+guest+experience+when:{window}&hl=en-US&gl=US&ceid=US:en",
+    "https://news.google.com/rss/search?q=hotel+personalization+guests+when:{window}&hl=en-US&gl=US&ceid=US:en",
+    # Смішні, дивні та вірусні історії з готелів — тримають увагу на каналі
+    "https://news.google.com/rss/search?q=hotel+guest+(funny+OR+bizarre+OR+weird+OR+viral)+when:{window}&hl=en-US&gl=US&ceid=US:en",
+    "https://news.google.com/rss/search?q=%22strangest+hotel%22+OR+%22unusual+hotel+request%22+OR+%22hotel+staff+went+viral%22+when:{window}&hl=en-US&gl=US&ceid=US:en",
+    "https://news.google.com/rss/search?q=hotel+robot+(funny+OR+fail+OR+viral)+when:{window}&hl=en-US&gl=US&ceid=US:en",
+    "https://news.google.com/rss/search?q=%D0%B3%D0%BE%D1%82%D0%B5%D0%BB%D1%8C+%D1%88%D1%82%D1%83%D1%87%D0%BD%D0%B8%D0%B9+%D1%96%D0%BD%D1%82%D0%B5%D0%BB%D0%B5%D0%BA%D1%82+when:{window}&hl=uk&gl=UA&ceid=UA:uk",
 ]
+
+# Вікна пошуку: спершу тиждень; якщо свіжого замало — розширюємо, але не далі 360 днів
+SEARCH_WINDOWS_DAYS = [7, 30, 90, 180, 360]
+MIN_CANDIDATES = 15  # скільки нових кандидатів достатньо, щоб не розширювати вікно
 
 # Слова, що піднімають новину в рейтингу кандидатів (теми каналу)
 PRIORITY_KEYWORDS = {
@@ -28,4 +36,9 @@ PRIORITY_KEYWORDS = {
     "smart room": 2, "iot": 2, "revenue management": 1, "upsell": 1, "review": 1,
     "guest": 1, "service": 1, "innovation": 1, "technology": 1, "tech": 1,
     "unique": 1, "first": 1, "world's": 1,
+    # Гумор і дивовижі — те, що пересилають друзям
+    "funny": 3, "hilarious": 3, "bizarre": 3, "weird": 3, "viral": 3, "strange": 2,
+    "quirky": 2, "unusual": 2, "odd": 2, "prank": 2, "tiktok": 2, "left behind": 2,
+    "lost and found": 2, "pet": 1, "dog": 1, "cat": 1, "request": 1,
+    "смішн": 3, "дивн": 3, "курйоз": 3, "вірусн": 3,
 }

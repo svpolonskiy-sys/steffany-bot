@@ -36,11 +36,10 @@ import requests
 from pydantic import BaseModel, Field
 
 sys.path.insert(0, str(Path(__file__).parent))
-from feeds import FEEDS, PRIORITY_KEYWORDS  # noqa: E402
+from feeds import FEEDS, MIN_CANDIDATES, PRIORITY_KEYWORDS, SEARCH_WINDOWS_DAYS  # noqa: E402
 
 MODEL = "claude-opus-5-5"
 STATE_FILE = Path(__file__).parent / "state" / "posted.json"
-MAX_AGE_DAYS = 7
 MAX_CANDIDATES = 40
 CAPTION_LIMIT = 1024  # ліміт Telegram для підпису до фото
 UA = "Mozilla/5.0 (compatible; SinapticHotelNewsBot/1.0)"
@@ -88,41 +87,69 @@ def score(title: str, summary: str) -> int:
     return s
 
 
+def fetch_feed(url: str, cache: dict) -> list:
+    if url not in cache:
+        try:
+            resp = requests.get(url, headers={"User-Agent": UA}, timeout=20)
+            cache[url] = feedparser.parse(resp.content)
+        except Exception as e:  # одна мертва стрічка не повинна валити запуск
+            print(f"[feed] {url}: {e}")
+            cache[url] = None
+    return cache[url]
+
+
+def freshness_bonus(age_days: int | None) -> int:
+    """Чим свіжіша історія, тим вище вона в рейтингу."""
+    if age_days is None or age_days <= 7:
+        return 6
+    for limit, bonus in ((30, 4), (90, 2), (180, 1)):
+        if age_days <= limit:
+            return bonus
+    return 0
+
+
 def collect_candidates(state: list[dict]) -> list[dict]:
+    """Шукає спершу за 7 днів; якщо нового замало — розширює вікно, максимум до 360 днів."""
     seen_urls = {p["url"] for p in state}
     seen_titles = {norm_title(p["title"]) for p in state}
-    cutoff = datetime.now(timezone.utc) - timedelta(days=MAX_AGE_DAYS)
+    now = datetime.now(timezone.utc)
+    cache: dict = {}
     items: dict[str, dict] = {}
 
-    for feed_url in FEEDS:
-        try:
-            resp = requests.get(feed_url, headers={"User-Agent": UA}, timeout=20)
-            parsed = feedparser.parse(resp.content)
-        except Exception as e:  # одна мертва стрічка не повинна валити запуск
-            print(f"[feed] {feed_url}: {e}")
-            continue
-        for e in parsed.entries:
-            title = strip_html(e.get("title", ""))
-            link = e.get("link", "")
-            if not title or not link:
+    for window in SEARCH_WINDOWS_DAYS:
+        cutoff = now - timedelta(days=window)
+        for feed_url in FEEDS:
+            parsed = fetch_feed(feed_url.replace("{window}", f"{window}d"), cache)
+            if not parsed:
                 continue
-            ts = e.get("published_parsed") or e.get("updated_parsed")
-            if ts and datetime(*ts[:6], tzinfo=timezone.utc) < cutoff:
-                continue
-            key = norm_title(title)
-            if link in seen_urls or key in seen_titles or key in items:
-                continue
-            summary = strip_html(e.get("summary", ""))[:600]
-            items[key] = {
-                "title": title,
-                "url": link,
-                "summary": summary,
-                "source": (e.get("source") or {}).get("title") or parsed.feed.get("title", ""),
-                "score": score(title, summary),
-            }
+            for e in parsed.entries:
+                title = strip_html(e.get("title", ""))
+                link = e.get("link", "")
+                if not title or not link:
+                    continue
+                ts = e.get("published_parsed") or e.get("updated_parsed")
+                published = datetime(*ts[:6], tzinfo=timezone.utc) if ts else None
+                if published and published < cutoff:
+                    continue
+                key = norm_title(title)
+                if link in seen_urls or key in seen_titles or key in items:
+                    continue
+                summary = strip_html(e.get("summary", ""))[:600]
+                age = (now - published).days if published else None
+                items[key] = {
+                    "title": title,
+                    "url": link,
+                    "summary": summary,
+                    "source": (e.get("source") or {}).get("title") or parsed.feed.get("title", ""),
+                    "published": published.date().isoformat() if published else "",
+                    "age_days": age,
+                    "score": score(title, summary) + freshness_bonus(age),
+                }
+        print(f"[feed] вікно {window} дн.: кандидатів {len(items)}")
+        if len(items) >= MIN_CANDIDATES:
+            break
 
     ranked = sorted(items.values(), key=lambda x: x["score"], reverse=True)
-    print(f"[feed] кандидатів: {len(ranked)}")
     return ranked[:MAX_CANDIDATES]
 
 
@@ -139,14 +166,21 @@ SELECTOR_SYSTEM = """Ти — шеф-редактор Telegram-каналу Sina
 менеджерів і працівників готелів в Україні.
 
 Тема каналу: найцікавіше у світі гостинності з акцентом на автоматизацію, штучний інтелект \
-і технології, які допомагають догодити гостю, — а також незвичайні історії клієнтського сервісу.
+і технології, які допомагають догодити гостю, — а також незвичайні, курйозні й смішні історії \
+з готелів і клієнтського сервісу.
 
-Обери історію, яку читач захоче переслати колезі. Пріоритети:
+Головна мета — тримати увагу: читач має щодня чекати наступний пост. Тому чергуй жанри: \
+корисний кейс, вражаюча технологія, смішна чи дивна історія. Не став підряд кілька постів \
+одного жанру чи однієї теми (див. уже опубліковане).
+
+Обери історію, яку читач захоче переслати колезі чи другу. Пріоритети:
 1. Конкретний кейс: реальний готель або мережа щось впровадили, є цифри чи результат.
 2. AI, роботи, автоматизація, персоналізація, нестандартний сервіс — понад звичайні угоди, \
 призначення топів, відкриття готелів і фінансову звітність.
 3. Ідею можна застосувати або обговорити навіть у невеликому українському готелі.
-4. Ефект «ого, не знав»: несподівано, свіжо, не банально.
+4. Ефект «ого, не знав» або «ха, це треба показати»: несподівано, смішно, не банально.
+5. Свіжість: серед рівноцінних обирай новішу (вік у днях указано біля кожного кандидата). \
+Старіша історія варта вибору, лише якщо вона помітно цікавіша.
 
 Уникай: пресрелізів без суті, реклами одного вендора без результату, тем, повторюваних \
 з уже опублікованими."""
@@ -154,7 +188,8 @@ SELECTOR_SYSTEM = """Ти — шеф-редактор Telegram-каналу Sina
 
 def select_story(candidates: list[dict], recent_titles: list[str]) -> list[dict]:
     listing = "\n\n".join(
-        f"[{i}] {c['title']}\nДжерело: {c['source']}\n{c['summary'][:300]}"
+        f"[{i}] {c['title']}\nДжерело: {c['source']} · вік: "
+        f"{c['age_days'] if c['age_days'] is not None else '?'} дн.\n{c['summary'][:300]}"
         for i, c in enumerate(candidates)
     )
     recent = "\n".join(f"- {t}" for t in recent_titles[-20:]) or "(ще нічого)"
@@ -254,6 +289,10 @@ WRITER_SYSTEM = """Ти пишеш пости для Telegram-каналу Sinap
 сервіс і технології (AI, автоматизацію) для готельєрів в Україні. Пиши живою, природною \
 українською (не калька з англійської), звертайся до читача на «ви».
 
+Мета — щоб читач дочитав, усміхнувся або здивувався і чекав завтрашнього поста. \
+Тон підлаштовуй під історію: кейс і технологія — жваво й по суті; смішна чи курйозна історія — \
+легко, з добрим гумором та іронією (але без глузування з гостей чи персоналу).
+
 Формат — одна історія, яку дочитують до кінця за 30–40 секунд:
 • ЗАГОЛОВОК — гачок до 70 символів: несподіваний факт, цифра або інтрига. Не «Готель X \
 впровадив AI», а «Робот приносить рушники швидше, ніж адміністратор бере слухавку».
@@ -265,6 +304,8 @@ WRITER_SYSTEM = """Ти пишеш пости для Telegram-каналу Sinap
 пост іде підписом під фото з лімітом 1024 символи разом із посиланням і хештегами.
 
 Правила:
+• Якщо історії більше двох тижнів, не подавай її як сьогоднішню новину: природно вкажи час \
+(«цієї весни», «торік у грудні») або подай як історію чи кейс.
 • Лише факти з наданого матеріалу. Нічого не вигадуй: ні цифр, ні цитат, ні назв.
 • Терміни пояснюй людською мовою в 2-3 словах (напр. «чат-бот, що відповідає гостям 24/7»).
 • Короткі речення. Без канцеляриту, кліше («у сучасному світі», «не секрет, що»), \
@@ -284,7 +325,8 @@ def write_post(story: dict, facts: str, recent_titles: list[str]) -> Post | None
             "role": "user",
             "content": (
                 f"Останні пости каналу (не повторюй заголовки і кути подачі):\n{recent}\n\n"
-                f"Новина: {story['title']}\nВидання: {story['source']}\nПосилання: {story['url']}\n\n"
+                f"Новина: {story['title']}\nВидання: {story['source']}\nПосилання: {story['url']}\n"
+                f"Дата публікації: {story.get('published') or 'невідома'} (сьогодні {datetime.now(timezone.utc).date()})\n\n"
                 f"Матеріал:\n{facts}"
             ),
         }],
