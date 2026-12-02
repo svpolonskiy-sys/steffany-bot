@@ -38,7 +38,8 @@ from pydantic import BaseModel, Field
 sys.path.insert(0, str(Path(__file__).parent))
 from feeds import FEEDS, MIN_CANDIDATES, PRIORITY_KEYWORDS, SEARCH_WINDOWS_DAYS  # noqa: E402
 
-MODEL = "claude-opus-5-5"
+WRITER_MODEL = "claude-opus-5-5"     # пише пост — найкраща якість тексту
+SEARCH_MODEL = "claude-sonnet-5-5"   # обирає історію і шукає факти — удвічі дешевше
 STATE_FILE = Path(__file__).parent / "state" / "posted.json"
 MAX_CANDIDATES = 40
 CAPTION_LIMIT = 1024  # ліміт Telegram для підпису до фото
@@ -46,30 +47,39 @@ UA = "Mozilla/5.0 (compatible; SinapticHotelNewsBot/1.0)"
 
 client = anthropic.Anthropic()
 
-# Облік витрат: ціни Claude Opus 5.5 за 1 млн токенів і за веб-пошук
-PRICE_IN, PRICE_OUT, PRICE_CACHE_READ, PRICE_CACHE_WRITE = 4.00, 20.00, 0.20, 5.00
+# Облік витрат: ціни за 1 млн токенів (вхід, вихід, читання кешу, запис кешу) і за веб-пошук
+PRICES = {
+    "claude-opus-5-5": (4.00, 20.00, 0.20, 5.00),
+    "claude-sonnet-5-5": (2.00, 10.00, 0.10, 2.50),
+}
 PRICE_PER_SEARCH = 0.01
-USAGE = {"input": 0, "output": 0, "cache_read": 0, "cache_write": 0, "searches": 0, "calls": 0}
+USAGE: dict[str, dict] = {}
 
 
-def track(resp) -> None:
+def track(resp, model: str) -> None:
     u = resp.usage
-    USAGE["calls"] += 1
-    USAGE["input"] += u.input_tokens or 0
-    USAGE["output"] += u.output_tokens or 0
-    USAGE["cache_read"] += getattr(u, "cache_read_input_tokens", 0) or 0
-    USAGE["cache_write"] += getattr(u, "cache_creation_input_tokens", 0) or 0
+    m = USAGE.setdefault(model, {"calls": 0, "input": 0, "output": 0, "cache_read": 0,
+                                 "cache_write": 0, "searches": 0})
+    m["calls"] += 1
+    m["input"] += u.input_tokens or 0
+    m["output"] += u.output_tokens or 0
+    m["cache_read"] += getattr(u, "cache_read_input_tokens", 0) or 0
+    m["cache_write"] += getattr(u, "cache_creation_input_tokens", 0) or 0
     stu = getattr(u, "server_tool_use", None)
-    USAGE["searches"] += (getattr(stu, "web_search_requests", 0) or 0) if stu else 0
+    m["searches"] += (getattr(stu, "web_search_requests", 0) or 0) if stu else 0
 
 
 def cost_report() -> str:
-    usd = (USAGE["input"] * PRICE_IN + USAGE["output"] * PRICE_OUT
-           + USAGE["cache_read"] * PRICE_CACHE_READ + USAGE["cache_write"] * PRICE_CACHE_WRITE) / 1e6
-    usd += USAGE["searches"] * PRICE_PER_SEARCH
-    return (f"[cost] викликів: {USAGE['calls']}, вхід: {USAGE['input']:,} ток., "
-            f"кеш: {USAGE['cache_read']:,}/{USAGE['cache_write']:,}, вихід: {USAGE['output']:,} ток., "
-            f"веб-пошуків: {USAGE['searches']} → ≈ ${usd:.3f}")
+    lines, total = [], 0.0
+    for model, m in USAGE.items():
+        pi, po, pcr, pcw = PRICES[model]
+        usd = (m["input"] * pi + m["output"] * po + m["cache_read"] * pcr
+               + m["cache_write"] * pcw) / 1e6 + m["searches"] * PRICE_PER_SEARCH
+        total += usd
+        lines.append(f"[cost] {model}: викликів {m['calls']}, вхід {m['input']:,}, "
+                     f"вихід {m['output']:,} ток., веб-пошуків {m['searches']} → ${usd:.3f}")
+    lines.append(f"[cost] РАЗОМ за запуск ≈ ${total:.3f}")
+    return "\n".join(lines)
 
 
 # ---------------------------------------------------------------------------
@@ -219,7 +229,7 @@ def select_story(candidates: list[dict], recent_titles: list[str]) -> list[dict]
     )
     recent = "\n".join(f"- {t}" for t in recent_titles[-20:]) or "(ще нічого)"
     resp = client.messages.parse(
-        model=MODEL,
+        model=SEARCH_MODEL,
         max_tokens=4000,
         output_config={"effort": "medium"},
         system=SELECTOR_SYSTEM,
@@ -229,7 +239,7 @@ def select_story(candidates: list[dict], recent_titles: list[str]) -> list[dict]
         }],
         output_format=Selection,
     )
-    track(resp)
+    track(resp, SEARCH_MODEL)
     if resp.stop_reason == "refusal" or resp.parsed_output is None:
         print("[select] модель не повернула вибір, беру топ за ключовими словами")
         return candidates[:5]
@@ -281,15 +291,15 @@ def research_with_web(story: dict) -> str:
         ),
     }]
     tools = [
-        {"type": "web_search_20260209", "name": "web_search", "max_uses": 4},
-        {"type": "web_fetch_20260209", "name": "web_fetch", "max_uses": 3},
+        {"type": "web_search_20260209", "name": "web_search", "max_uses": 3},
+        {"type": "web_fetch_20260209", "name": "web_fetch", "max_uses": 2},
     ]
     for _ in range(4):  # продовження після pause_turn
         resp = client.messages.create(
-            model=MODEL, max_tokens=16000, output_config={"effort": "medium"},
+            model=SEARCH_MODEL, max_tokens=16000, output_config={"effort": "medium"},
             tools=tools, messages=messages,
         )
-        track(resp)
+        track(resp, SEARCH_MODEL)
         if resp.stop_reason != "pause_turn":
             break
         messages.append({"role": "assistant", "content": resp.content})
@@ -360,7 +370,7 @@ WRITER_SYSTEM = """Ти пишеш пости для Telegram-каналу Sinap
 def write_post(story: dict, facts: str, recent_titles: list[str]) -> Post | None:
     recent = "\n".join(f"- {t}" for t in recent_titles[-10:]) or "(ще нічого)"
     resp = client.messages.parse(
-        model=MODEL,
+        model=WRITER_MODEL,
         max_tokens=8000,
         output_config={"effort": "high"},
         system=WRITER_SYSTEM,
@@ -375,7 +385,7 @@ def write_post(story: dict, facts: str, recent_titles: list[str]) -> Post | None
         }],
         output_format=Post,
     )
-    track(resp)
+    track(resp, WRITER_MODEL)
     if resp.stop_reason == "refusal":
         return None
     return resp.parsed_output
@@ -430,7 +440,12 @@ def main() -> int:
     args = ap.parse_args()
 
     state = load_state()
-    recent_titles = [p.get("headline") or p["title"] for p in state]
+    recent_titles = [p.get("headline") or p["title"] for p in state if not p.get("skipped")]
+
+    def remember_skip(story: dict) -> None:
+        """Відкинуту історію не досліджуємо вдруге (і не платимо за це)."""
+        state.append({"date": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                      "title": story["title"], "url": story["url"], "skipped": True})
 
     candidates = collect_candidates(state)
     if not candidates:
@@ -452,12 +467,14 @@ def main() -> int:
         facts = text or story["summary"]
         if len(facts) < 300:
             print("[story] замало фактів, беру наступну історію")
+            remember_skip(story)
             continue
         story["url"] = final_url
 
         post = write_post(story, facts, recent_titles)
         if post is None or not post.enough_facts:
             print("[story] замало конкретики для поста, беру наступну історію")
+            remember_skip(story)
             continue
         if "news.google.com" in post.source_url:
             post.source_url = final_url
@@ -484,6 +501,8 @@ def main() -> int:
         print("Опубліковано.")
         return 0
 
+    if not args.dry_run:
+        save_state(state)
     print("Жодна історія не пройшла.")
     return 1
 
