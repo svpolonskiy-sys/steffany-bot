@@ -2,41 +2,62 @@ name: Sinaptic Hotel News — daily post
 
 on:
   schedule:
-    # 07:12 UTC = 09:12 за Києвом взимку (10:12 влітку) — ранкове читання
-    - cron: '12 7 * * *'
+    # Час у UTC. Київ = UTC+2 взимку (UTC+3 влітку).
+    - cron: '0 6 * * *'          # 08:00 Київ — підготувати чернетку і надіслати модератору
+    - cron: '*/10 6-9 * * *'     # 08:00–11:50 — кожні 10 хв перевіряти кнопки й автопублікацію
+    - cron: '7 10-20 * * *'      # решта дня — раз на годину (пізні натискання)
   workflow_dispatch:
     inputs:
+      mode:
+        description: 'draft — підготувати пост, moderate — обробити кнопки'
+        type: choice
+        options: [draft, moderate]
+        default: draft
       dry_run:
-        description: 'Лише згенерувати, не публікувати'
+        description: 'Лише згенерувати, не публікувати (для draft)'
         type: boolean
         default: false
 
 permissions:
-  contents: write   # щоб зберегти історію опублікованого (state/posted.json)
+  contents: write   # зберігати стан (історія постів, чернетка) у репозиторії
 
 concurrency:
   group: hotel-news
   cancel-in-progress: false
 
 jobs:
-  post:
+  run:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Choose mode
+        id: mode
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            if [ "${{ github.event.schedule }}" = "0 6 * * *" ]; then echo "mode=draft" >> $GITHUB_OUTPUT
+            else echo "mode=moderate" >> $GITHUB_OUTPUT; fi
+          else
+            echo "mode=${{ inputs.mode }}" >> $GITHUB_OUTPUT
+          fi
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: pip install -r hotel_news/requirements.txt
-      - name: Generate and publish
-        run: python hotel_news/bot.py ${{ inputs.dry_run && '--dry-run' || '' }}
+      - name: Run bot
+        run: python hotel_news/bot.py ${{ steps.mode.outputs.mode }} ${{ inputs.dry_run && '--dry-run' || '' }}
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           HOTEL_NEWS_BOT_TOKEN: ${{ secrets.HOTEL_NEWS_BOT_TOKEN }}
           HOTEL_NEWS_CHAT_ID: ${{ vars.HOTEL_NEWS_CHAT_ID || '@Sinaptic_Hotel_News' }}
-      - name: Save posted history
-        if: ${{ !inputs.dry_run }}
+      - name: Save state
+        if: ${{ always() && !inputs.dry_run }}
         run: |
           git config user.name "hotel-news-bot"
           git config user.email "hotel-news-bot@users.noreply.github.com"
-          git add hotel_news/state/posted.json
-          git diff --cached --quiet || (git commit -m "hotel-news: posted $(date -u +%F)" && git push)
+          git add hotel_news/state/
+          if ! git diff --cached --quiet; then
+            git commit -m "hotel-news: state $(date -u +'%F %H:%M')"
+            for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done
+          fi

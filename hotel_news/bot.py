@@ -29,6 +29,7 @@ import re
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import anthropic
 import feedparser
@@ -43,6 +44,8 @@ SEARCH_MODEL = "claude-sonnet-5-5"   # обирає історію і шукає
 STATE_FILE = Path(__file__).parent / "state" / "posted.json"
 MAX_CANDIDATES = 40
 CAPTION_LIMIT = 1024  # ліміт Telegram для підпису до фото
+CHANNEL_HANDLE = os.environ.get("HOTEL_NEWS_CHAT_ID", "@Sinaptic_Hotel_News").lstrip("@")
+KYIV = ZoneInfo("Europe/Kyiv")
 UA = "Mozilla/5.0 (compatible; SinapticHotelNewsBot/1.0)"
 
 client = anthropic.Anthropic()
@@ -471,23 +474,47 @@ def publish(text: str, image: str | None) -> int:
 
 # ---------------------------------------------------------------------------
 
-def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--dry-run", action="store_true", help="не публікувати, лише показати")
-    args = ap.parse_args()
+# ---------------------------------------------------------------------------
+# 6. Модерація в Telegram: чернетка -> кнопки -> публікація
+# ---------------------------------------------------------------------------
 
-    state = load_state()
+DRAFT_FILE = Path(__file__).parent / "state" / "draft.json"
+MOD_FILE = Path(__file__).parent / "state" / "moderation.json"
+AUTO_PUBLISH_AFTER = timedelta(hours=3)   # чернетка о 8:00 -> автопублікація об 11:00
+MIN_REVIEW_TIME = timedelta(minutes=30)   # нова версія чернетки — щонайменше 30 хв на перегляд
+
+REVISE_SYSTEM = WRITER_SYSTEM + """
+
+Зараз ти редагуєш уже написаний пост за коментарем власника каналу. Виконай коментар \
+точно і мінімально, решту залиш як є. Не додавай фактів, яких немає в пості."""
+
+
+def now_utc() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def load_json(path: Path, default):
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else default
+
+
+def save_json(path: Path, data) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def build_post(state: list[dict], exclude_titles: set[str] = frozenset()) -> dict | None:
+    """Знаходить історію і пише пост. Повертає чернетку (dict) або None."""
     recent_titles = [p.get("headline") or p["title"] for p in state if not p.get("skipped")]
 
     def remember_skip(story: dict) -> None:
         """Відкинуту історію не досліджуємо вдруге (і не платимо за це)."""
-        state.append({"date": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        state.append({"date": now_utc().isoformat(timespec="seconds"),
                       "title": story["title"], "url": story["url"], "skipped": True})
 
-    candidates = collect_candidates(state)
+    candidates = [c for c in collect_candidates(state) if norm_title(c["title"]) not in exclude_titles]
     if not candidates:
         print("Немає нових кандидатів.")
-        return 1
+        return None
 
     # Порядок історій — лише за якістю (вибір редактора), без компромісів заради економії.
     for story in select_story(candidates, recent_titles):
@@ -507,6 +534,7 @@ def main() -> int:
             print("[story] замало фактів, беру наступну історію")
             remember_skip(story)
             continue
+        original_url = story["url"]
         story["url"] = final_url
 
         post = write_post(story, facts, recent_titles)
@@ -522,28 +550,204 @@ def main() -> int:
         message = render(post)
         print("\n" + "=" * 60 + f"\n{message}\n" + "=" * 60)
         print(f"Символів: {visible_len(message)}, фото: {image or 'немає'}")
-
-        if args.dry_run:
-            if os.environ.get("HOTEL_NEWS_BOT_TOKEN"):
-                me = tg("getMe")["result"]["username"]
-                print(f"[tg] токен бота дійсний: @{me} (пробний запуск, нічого не публікую)")
-            return 0
-        message_id = publish(message, image)
-        state.append({
-            "message_id": message_id,
-            "date": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "title": story["title"],
-            "headline": post.headline,
-            "url": story["url"],
-        })
-        save_state(state)
-        print("Опубліковано.")
-        return 0
-
-    if not args.dry_run:
-        save_state(state)
+        return {"post": post.model_dump(), "image": image, "title": story["title"],
+                "url": final_url, "original_url": original_url}
     print("Жодна історія не пройшла.")
-    return 1
+    return None
+
+
+def revise_post(post: Post, instruction: str) -> Post | None:
+    resp = client.messages.parse(
+        model=WRITER_MODEL, max_tokens=8000, output_config={"effort": "medium"},
+        system=REVISE_SYSTEM,
+        messages=[{"role": "user", "content": (
+            f"Поточний пост (JSON):\n{post.model_dump_json(indent=1)}\n\n"
+            f"Коментар власника каналу:\n{instruction}")}],
+        output_format=Post,
+    )
+    track(resp, WRITER_MODEL)
+    return None if resp.stop_reason == "refusal" else resp.parsed_output
+
+
+def record_published(state: list[dict], draft: dict, message_id: int) -> None:
+    state.append({
+        "message_id": message_id,
+        "date": now_utc().isoformat(timespec="seconds"),
+        "title": draft["title"],
+        "headline": draft["post"]["headline"],
+        "url": draft["url"],
+    })
+
+
+KEYBOARD = {"inline_keyboard": [
+    [{"text": "✅ Опублікувати", "callback_data": "approve"}],
+    [{"text": "🔄 Інша новина", "callback_data": "another"},
+     {"text": "❌ Сьогодні не публікувати", "callback_data": "skip"}],
+]}
+
+
+def send_draft(admin_id: int, draft: dict, note: str) -> None:
+    deadline_kyiv = datetime.fromisoformat(draft["deadline"]).astimezone(KYIV)
+    header = (f"📝 <b>{note}</b>\nЯкщо нічого не натиснете — опублікую о "
+              f"{deadline_kyiv:%H:%M}. Щоб змінити текст, дайте відповідь (Reply) на цю "
+              f"чернетку і напишіть, що виправити.\n\n")
+    r = tg("sendMessage", chat_id=admin_id, text=header + render(Post(**draft["post"])),
+           parse_mode="HTML", reply_markup=KEYBOARD,
+           link_preview_options={"prefer_large_media": True, "show_above_text": True})
+    draft["draft_message_id"] = r["result"]["message_id"]
+
+
+def close_draft_buttons(admin_id: int, draft: dict, status: str) -> None:
+    mid = draft.get("draft_message_id")
+    if not mid:
+        return
+    try:
+        tg("editMessageReplyMarkup", chat_id=admin_id, message_id=mid,
+           reply_markup={"inline_keyboard": []})
+    except RuntimeError:
+        pass
+    tg("sendMessage", chat_id=admin_id, text=status, reply_parameters={"message_id": mid},
+       link_preview_options={"is_disabled": True})
+
+
+def publish_draft(state: list[dict], draft: dict, admin_id: int | None, how: str) -> None:
+    message_id = publish(render(Post(**draft["post"])), draft.get("image"))
+    record_published(state, draft, message_id)
+    draft["status"] = "published"
+    print(f"Опубліковано ({how}), пост #{message_id}")
+    if admin_id:
+        close_draft_buttons(admin_id, draft,
+                            f"✅ Опубліковано ({how}): https://t.me/{CHANNEL_HANDLE}/{message_id}")
+
+
+def cmd_draft(dry_run: bool) -> int:
+    """Ранок: готує пост. Є модератор — надсилає йому чернетку, нема — публікує одразу."""
+    state = load_state()
+    mod = load_json(MOD_FILE, {})
+    old = load_json(DRAFT_FILE, {})
+    if old.get("status") == "pending" and old.get("date") == str(now_utc().date()):
+        print("Чернетка на сьогодні вже є.")
+        return 0
+    draft = build_post(state)
+    if draft is None:
+        if not dry_run:
+            save_state(state)
+        return 1
+    if dry_run:
+        if os.environ.get("HOTEL_NEWS_BOT_TOKEN"):
+            print(f"[tg] токен бота дійсний: @{tg('getMe')['result']['username']} (пробний запуск)")
+        return 0
+    admin_id = mod.get("admin_id")
+    if not admin_id:
+        publish_draft(state, draft, None, "автоматично, модератора не підключено")
+        save_state(state)
+        return 0
+    draft.update(status="pending", date=str(now_utc().date()),
+                 deadline=(now_utc() + AUTO_PUBLISH_AFTER).isoformat(timespec="seconds"),
+                 rejected=[])
+    send_draft(admin_id, draft, "Чернетка на сьогодні")
+    save_json(DRAFT_FILE, draft)
+    save_state(state)
+    return 0
+
+
+def extend_deadline(draft: dict) -> None:
+    min_deadline = now_utc() + MIN_REVIEW_TIME
+    if datetime.fromisoformat(draft["deadline"]) < min_deadline:
+        draft["deadline"] = min_deadline.isoformat(timespec="seconds")
+
+
+def cmd_moderate() -> int:
+    """Кожні ~10 хв: читає натискання кнопок і відповіді модератора, діє за ними."""
+    state = load_state()
+    mod = load_json(MOD_FILE, {})
+    draft = load_json(DRAFT_FILE, {})
+    admin_id = mod.get("admin_id")
+
+    updates = tg("getUpdates", offset=mod.get("offset", 0), timeout=0,
+                 allowed_updates=["message", "callback_query"])["result"]
+    for upd in updates:
+        mod["offset"] = upd["update_id"] + 1
+        msg, cb = upd.get("message"), upd.get("callback_query")
+        sender = (msg or cb or {}).get("from", {})
+        chat = (msg or {}).get("chat", {})
+
+        # Підключення модератора: перша людина, що написала /start у приватний чат
+        if msg and chat.get("type") == "private" and msg.get("text", "").startswith("/start"):
+            if not admin_id:
+                admin_id = mod["admin_id"] = chat["id"]
+                mod["admin_name"] = f"{sender.get('first_name', '')} @{sender.get('username', '')}"
+                print(f"[mod] модератор підключений: {mod['admin_name']}")
+                tg("sendMessage", chat_id=admin_id, text=(
+                    "✅ Ви підключені як модератор Sinaptic Hotel News.\n\n"
+                    "Щоранку о 8:00 я надсилатиму вам чернетку поста з кнопками. "
+                    "Якщо нічого не натиснете, пост вийде автоматично об 11:00."))
+            elif chat["id"] != admin_id:
+                tg("sendMessage", chat_id=chat["id"], text="Це службовий бот каналу Sinaptic Hotel News.")
+            continue
+        if sender.get("id") != admin_id:
+            continue  # команди приймаємо лише від модератора
+
+        if cb:
+            tg("answerCallbackQuery", callback_query_id=cb["id"])
+            if draft.get("status") != "pending" or cb["message"]["message_id"] != draft.get("draft_message_id"):
+                tg("sendMessage", chat_id=admin_id, text="Ця чернетка вже неактуальна.")
+                continue
+            action = cb["data"]
+            if action == "approve":
+                publish_draft(state, draft, admin_id, "схвалено вами")
+            elif action == "skip":
+                draft["status"] = "skipped"
+                close_draft_buttons(admin_id, draft, "❌ Добре, сьогодні без публікації.")
+            elif action == "another":
+                close_draft_buttons(admin_id, draft, "🔄 Шукаю іншу новину, це займе кілька хвилин…")
+                draft["rejected"].append(norm_title(draft["title"]))
+                new = build_post(state, exclude_titles=set(draft["rejected"]))
+                if new is None:
+                    tg("sendMessage", chat_id=admin_id,
+                       text="Іншої гідної новини не знайшов. Поточна чернетка лишається.")
+                    send_draft(admin_id, draft, "Чернетка (без змін)")
+                else:
+                    new.update(status="pending", date=draft["date"], deadline=draft["deadline"],
+                               rejected=draft["rejected"])
+                    draft = new
+                    extend_deadline(draft)
+                    send_draft(admin_id, draft, "Нова чернетка")
+        elif msg and msg.get("text") and draft.get("status") == "pending":
+            reply_to = (msg.get("reply_to_message") or {}).get("message_id")
+            if reply_to != draft.get("draft_message_id"):
+                tg("sendMessage", chat_id=admin_id, text=(
+                    "Щоб виправити чернетку, натисніть на неї → «Відповісти» і напишіть, що змінити."))
+                continue
+            tg("sendMessage", chat_id=admin_id, text="✏️ Виправляю…")
+            revised = revise_post(Post(**draft["post"]), msg["text"])
+            if revised is None:
+                tg("sendMessage", chat_id=admin_id, text="Не вдалося виправити, спробуйте сформулювати інакше.")
+                continue
+            close_draft_buttons(admin_id, draft, "✏️ Виправлена версія нижче.")
+            draft["post"] = revised.model_dump()
+            extend_deadline(draft)
+            send_draft(admin_id, draft, "Виправлена чернетка")
+
+    # Ніхто не відповів до дедлайну — публікуємо, щоб канал не пропускав день
+    if draft.get("status") == "pending" and now_utc() >= datetime.fromisoformat(draft["deadline"]):
+        publish_draft(state, draft, admin_id, "автоматично, відповіді не було")
+
+    save_json(MOD_FILE, mod)
+    if draft:
+        save_json(DRAFT_FILE, draft)
+    save_state(state)
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("mode", nargs="?", default="draft", choices=["draft", "moderate"])
+    ap.add_argument("--dry-run", action="store_true", help="не публікувати, лише показати")
+    args = ap.parse_args()
+    if args.mode == "moderate":
+        return cmd_moderate()
+    return cmd_draft(args.dry_run)
 
 
 if __name__ == "__main__":
