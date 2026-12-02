@@ -1,0 +1,26 @@
+name: Sinaptic Hotel News — edit post
+
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: 'Файл з новим текстом (hotel_news/edits/...)'
+        required: true
+      message_id:
+        description: 'Номер поста в каналі (необов’язково)'
+        required: false
+        default: ''
+
+jobs:
+  edit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests
+      - run: python hotel_news/edit_post.py "${{ inputs.file }}" "${{ inputs.message_id }}"
+        env:
+          HOTEL_NEWS_BOT_TOKEN: ${{ secrets.HOTEL_NEWS_BOT_TOKEN }}
+          HOTEL_NEWS_CHAT_ID: ${{ vars.HOTEL_NEWS_CHAT_ID || '@Sinaptic_Hotel_News' }}
