@@ -9,9 +9,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'draft — підготувати пост, moderate — обробити кнопки'
+        description: 'draft — чернетка + очікування кнопок, watch — лише очікування, moderate — разова перевірка'
         type: choice
-        options: [draft, moderate]
+        options: [draft, moderate, watch]
         default: draft
       dry_run:
         description: 'Лише згенерувати, не публікувати (для draft)'

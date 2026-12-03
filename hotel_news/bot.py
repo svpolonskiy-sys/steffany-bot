@@ -658,14 +658,14 @@ def extend_deadline(draft: dict) -> None:
         draft["deadline"] = min_deadline.isoformat(timespec="seconds")
 
 
-def cmd_moderate() -> int:
+def cmd_moderate(long_poll: int = 0) -> int:
     """Кожні ~10 хв: читає натискання кнопок і відповіді модератора, діє за ними."""
     state = load_state()
     mod = load_json(MOD_FILE, {})
     draft = load_json(DRAFT_FILE, {})
     admin_id = mod.get("admin_id")
 
-    updates = tg("getUpdates", offset=mod.get("offset", 0), timeout=0,
+    updates = tg("getUpdates", offset=mod.get("offset", 0), timeout=long_poll,
                  allowed_updates=["message", "callback_query", "message_reaction_count"])["result"]
     reactions = load_json(REACTIONS_FILE, {})
     for upd in updates:
@@ -757,14 +757,34 @@ def cmd_moderate() -> int:
     return 0
 
 
+WATCH_LIMIT = timedelta(hours=4)  # страховка: довше чернетку не чекаємо
+
+
+def cmd_watch() -> int:
+    """Чекає на рішення модератора і реагує за секунди (long polling), поки чернетка не закрита."""
+    started = now_utc()
+    while now_utc() - started < WATCH_LIMIT:
+        cmd_moderate(long_poll=25)
+        if load_json(DRAFT_FILE, {}).get("status") != "pending":
+            print("[watch] чернетку закрито, завершую")
+            return 0
+    print("[watch] вичерпано час очікування")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", nargs="?", default="draft", choices=["draft", "moderate"])
+    ap.add_argument("mode", nargs="?", default="draft", choices=["draft", "moderate", "watch"])
     ap.add_argument("--dry-run", action="store_true", help="не публікувати, лише показати")
     args = ap.parse_args()
     if args.mode == "moderate":
         return cmd_moderate()
-    return cmd_draft(args.dry_run)
+    if args.mode == "watch":
+        return cmd_watch()
+    code = cmd_draft(args.dry_run)
+    if code == 0 and not args.dry_run and load_json(DRAFT_FILE, {}).get("status") == "pending":
+        return cmd_watch()  # одразу чекаємо на кнопки, не покладаючись на розклад
+    return code
 
 
 if __name__ == "__main__":
