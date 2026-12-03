@@ -349,8 +349,32 @@ def fetch_article(url: str) -> tuple[str, str | None, str]:
     return text[:12000], img, clean_url
 
 
+def log_research_volume(resp) -> None:
+    """Скільки тексту принесли пошук і читання сторінок — щоб бачити, куди йдуть токени."""
+    searches = fetches = 0
+    search_chars = fetch_chars = 0
+    for b in resp.content:
+        if b.type == "web_search_tool_result":
+            searches += 1
+            if isinstance(b.content, list):
+                search_chars += sum(len(getattr(r, "encrypted_content", "") or "") for r in b.content)
+        elif b.type == "web_fetch_tool_result":
+            fetches += 1
+            doc = getattr(getattr(b.content, "content", None), "source", None)
+            fetch_chars += len(getattr(doc, "data", "") or "")
+    u = resp.usage
+    print(f"[research] пошуків {searches} (≈{search_chars:,} симв.), відкрито сторінок {fetches} "
+          f"(≈{fetch_chars:,} симв.); вхід {u.input_tokens:,} ток., вихід {u.output_tokens:,} ток.")
+
+
 def research_with_web(story: dict) -> str:
     """Якщо сторінку не вдалось прочитати — Claude сам знаходить першоджерело."""
+    if "news.google.com" in story["url"]:
+        order = ("Посилання веде на Google News, відкрити його не вийде: одразу знайди "
+                 "статтю пошуком і відкрий її через web_fetch.")
+    else:
+        order = ("Спершу відкрий саме це посилання через web_fetch. Шукай у вебі лише тоді, "
+                 "коли сторінка не відкрилась або фактів у ній замало для поста.")
     messages = [{
         "role": "user",
         "content": (
@@ -358,7 +382,7 @@ def research_with_web(story: dict) -> str:
             "коли, цифри, результати, цитати. Лише перевірені факти з джерел, без домислів. "
             "Останнім рядком напиши: SOURCE_URL: <пряме посилання на найкраще джерело>. "
             "Якщо конкретних фактів (хто, що, де, деталі чи цифри) знайти не вдалося, "
-            "відповідай лише одним словом: NO_FACTS.\n\n"
+            f"відповідай лише одним словом: NO_FACTS.\n\n{order}\n\n"
             f"Новина: {story['title']}\nДжерело: {story['source']}\nАнонс: {story['summary']}\n"
             f"Посилання: {story['url']}"
         ),
@@ -375,6 +399,7 @@ def research_with_web(story: dict) -> str:
             tools=tools, messages=messages,
         )
         track(resp, SEARCH_MODEL)
+        log_research_volume(resp)
         if resp.stop_reason != "pause_turn":
             break
         messages.append({"role": "assistant", "content": resp.content})
@@ -445,6 +470,9 @@ Forbes: діловий аналітичний текст про готельни
 • Якщо матеріалу замало для повноцінного тексту з конкретикою, постав enough_facts=false. \
 Ніколи не пиши, що «подробиць обмаль».
 • Посилання на джерело — лише пряме на статтю видання, не на news.google.com.
+• Англійські галузеві терміни (pace, RevPAR, ADR, upsell, look-to-book тощо) при першій \
+згадці пояснюй українською коротко в дужках або одним реченням: читач — не лише \
+revenue-менеджер.
 • Без канцеляриту і кліше («у сучасному світі», «не секрет, що»). Числа — цифрами, \
 суми — у валюті оригіналу. Назви брендів і готелів — латиницею, як в оригіналі.
 
@@ -509,7 +537,8 @@ def render(post: Post) -> str:
 
     parts = [f"{post.emoji} <b>{e(post.headline)}</b>"]
     parts += [md(p) for p in post.paragraphs]
-    parts.append(f"💡 <b>Висновок для галузі:</b> {md(post.conclusion)}")
+    conclusion = re.sub(r"^\s*(💡\s*)?(Висновок для галузі:?\s*)?(💡\s*)?", "", post.conclusion)
+    parts.append(f"💡 <b>Висновок для галузі:</b> {md(conclusion)}")
     parts.append(f'🔗 <a href="{e(post.source_url, quote=True)}">{e(post.source_name)}</a>\n{tags}')
     return "\n\n".join(parts)
 
