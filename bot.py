@@ -3,10 +3,10 @@ import sys
 import os
 from datetime import date
 
-ALTEG_API_KEY = os.environ.get("ALTEG_API_KEY", "f1742e583923fe50102e8fb5279002b6")
-TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "8800960631:AAHrB0G1PX2uks6I33mwCTjhjgv5wG-_h4c")
-TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "329530060")
-ALTEG_COMPANY_ID = os.environ.get("ALTEG_COMPANY_ID", "72145")
+ALTEG_API_KEY = os.environ["ALTEG_API_KEY"]
+TELEGRAM_BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
+TELEGRAM_CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
+ALTEG_COMPANY_ID = os.environ["ALTEG_COMPANY_ID"]
 
 HEADERS = {
     "Authorization": f"Bearer {ALTEG_API_KEY}",
