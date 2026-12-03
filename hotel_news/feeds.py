@@ -7,6 +7,19 @@ FEEDS = [
     "https://hoteltechnologynews.com/feed/",
     "https://skift.com/feed/",
     "https://www.hoteldive.com/feeds/news/",
+    # Hotel tech та AI: найвища частка історій про AI і кейсів із цифрами
+    "https://www.hotelspeak.com/feed/",
+    "https://en.10minhotel.com/feed/",
+    "https://www.travolution.com/rss",
+    "https://www.revfine.com/feed/",
+    # Регіони: Близький Схід, Азія, Німеччина/Австрія/Швейцарія, Україна
+    "https://www.hoteliermiddleeast.com/feed",
+    "https://www.ttgasia.com/feed/",
+    "https://www.tophotel.de/feed/",
+    "https://horeca-ukraine.com/feed/",
+    # Сильні тех-медіа, що блокують RSS для ботів, — беремо через Google News
+    "https://news.google.com/rss/search?q=site:phocuswire.com+hotel+when:{window}&hl=en-US&gl=US&ceid=US:en",
+    "https://news.google.com/rss/search?q=site:hospitalitytech.com+hotel+when:{window}&hl=en-US&gl=US&ceid=US:en",
     # Google News: тематичні запити з акцентом на AI та автоматизацію
     "https://news.google.com/rss/search?q=hotel+artificial+intelligence+when:{window}&hl=en-US&gl=US&ceid=US:en",
     "https://news.google.com/rss/search?q=hotel+robot+OR+%22AI+concierge%22+when:{window}&hl=en-US&gl=US&ceid=US:en",
@@ -16,6 +29,15 @@ FEEDS = [
     "https://news.google.com/rss/search?q=hotel+guest+(funny+OR+bizarre+OR+weird+OR+viral)+when:{window}&hl=en-US&gl=US&ceid=US:en",
     "https://news.google.com/rss/search?q=%22strangest+hotel%22+OR+%22unusual+hotel+request%22+OR+%22hotel+staff+went+viral%22+when:{window}&hl=en-US&gl=US&ceid=US:en",
     "https://news.google.com/rss/search?q=hotel+robot+(funny+OR+fail+OR+viral)+when:{window}&hl=en-US&gl=US&ceid=US:en",
+    # Історії гостей із TikTok/Reddit, переказані медіа (сам Reddit блокує ботів)
+    "https://news.google.com/rss/search?q=%22front+desk%22+hotel+guest+(TikTok+OR+Reddit)+when:{window}&hl=en-US&gl=US&ceid=US:en",
+    # Японія: дивні готелі та унікальний сервіс
+    "https://news.google.com/rss/search?q=hotel+site:soranews24.com+when:{window}&hl=en-US&gl=US&ceid=US:en",
+    # Польща: AI в готелях і курйози
+    "https://news.google.com/rss/search?q=hotel+sztuczna+inteligencja+when:{window}&hl=pl&gl=PL&ceid=PL:pl",
+    "https://news.google.com/rss/search?q=hotel+go%C5%9B%C4%87+(dziwne+OR+zabawne+OR+nietypowe)+when:{window}&hl=pl&gl=PL&ceid=PL:pl",
+    # Німеччина: KI і роботи в готелях
+    "https://news.google.com/rss/search?q=hotel+KI+Roboter+when:{window}&hl=de&gl=DE&ceid=DE:de",
     "https://news.google.com/rss/search?q=%D0%B3%D0%BE%D1%82%D0%B5%D0%BB%D1%8C+%D1%88%D1%82%D1%83%D1%87%D0%BD%D0%B8%D0%B9+%D1%96%D0%BD%D1%82%D0%B5%D0%BB%D0%B5%D0%BA%D1%82+when:{window}&hl=uk&gl=UA&ceid=UA:uk",
 ]
 
@@ -41,4 +63,7 @@ PRIORITY_KEYWORDS = {
     "quirky": 2, "unusual": 2, "odd": 2, "prank": 2, "tiktok": 2, "left behind": 2,
     "lost and found": 2, "pet": 1, "dog": 1, "cat": 1, "request": 1,
     "смішн": 3, "дивн": 3, "курйоз": 3, "вірусн": 3,
+    # Польська та німецька — для нових регіональних джерел
+    "sztuczn": 3, "automatyzac": 3, "künstlich": 3, "automatisier": 3, "humanoid": 3,
+    "zabawn": 3, "dziwn": 3, "nietypow": 2, "śmieszn": 3, "kurios": 3, "skurril": 3, "lustig": 2,
 }
