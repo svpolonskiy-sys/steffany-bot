@@ -29,9 +29,8 @@ jobs:
   run:
     runs-on: ubuntu-latest
     steps:
+      # Код береться з тієї гілки, з якої запущено (за розкладом — завжди main)
       - uses: actions/checkout@v4
-        with:
-          ref: main
       - name: Choose mode
         id: mode
         run: |
@@ -46,13 +45,16 @@ jobs:
           python-version: '3.12'
       - run: pip install -r hotel_news/requirements.txt
       - name: Run bot
-        run: python hotel_news/bot.py ${{ steps.mode.outputs.mode }} ${{ inputs.dry_run && '--dry-run' || '' }}
+        # Поза main дозволено лише пробну чернетку: кнопки й публікацію не чіпаємо
+        if: ${{ steps.mode.outputs.mode == 'draft' || github.ref == 'refs/heads/main' }}
+        # Запуск не з main — завжди пробний: нічого не публікує в канал
+        run: python hotel_news/bot.py ${{ steps.mode.outputs.mode }} ${{ (inputs.dry_run || github.ref != 'refs/heads/main') && '--dry-run' || '' }}
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           HOTEL_NEWS_BOT_TOKEN: ${{ secrets.HOTEL_NEWS_BOT_TOKEN }}
           HOTEL_NEWS_CHAT_ID: ${{ vars.HOTEL_NEWS_CHAT_ID || '@Sinaptic_Hotel_News' }}
       - name: Save state
-        if: ${{ always() && !inputs.dry_run }}
+        if: ${{ always() && !inputs.dry_run && github.ref == 'refs/heads/main' }}
         run: |
           git config user.name "hotel-news-bot"
           git config user.email "hotel-news-bot@users.noreply.github.com"

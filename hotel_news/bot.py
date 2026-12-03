@@ -22,6 +22,7 @@ Sinaptic Hotel News — щоденний автопостинг у Telegram-ка
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
 import json
 import os
@@ -106,6 +107,49 @@ def norm_title(t: str) -> str:
 
 
 # ---------------------------------------------------------------------------
+# Кеш статей: прочитане й досліджене зберігається в репозиторії, щоб не платити двічі
+# ---------------------------------------------------------------------------
+
+CACHE_DIR = Path(__file__).parent / "state" / "cache"
+CACHE_TTL = timedelta(days=30)
+
+
+def _cache_path(url: str) -> Path:
+    return CACHE_DIR / (hashlib.sha1(url.encode("utf-8")).hexdigest()[:16] + ".json")
+
+
+def cache_get(url: str) -> dict | None:
+    path = _cache_path(url)
+    if not path.exists():
+        return None
+    data = json.loads(path.read_text(encoding="utf-8"))
+    print(f"[cache] беру з кешу, без повторної оплати: {url[:90]}")
+    return data
+
+
+def cache_put(url: str, text: str, image: str | None, final_url: str) -> None:
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    _cache_path(url).write_text(json.dumps(
+        {"url": url, "saved": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+         "text": text, "image": image, "final_url": final_url},
+        ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def cache_prune() -> None:
+    """Видаляє записи, старші за 30 днів, щоб папка не росла безкінечно."""
+    if not CACHE_DIR.exists():
+        return
+    cutoff = datetime.now(timezone.utc) - CACHE_TTL
+    for path in CACHE_DIR.glob("*.json"):
+        try:
+            saved = datetime.fromisoformat(json.loads(path.read_text(encoding="utf-8"))["saved"])
+        except Exception:
+            saved = cutoff - timedelta(days=1)
+        if saved < cutoff:
+            path.unlink()
+
+
+# ---------------------------------------------------------------------------
 # 1. Збір кандидатів
 # ---------------------------------------------------------------------------
 
@@ -134,6 +178,27 @@ def fetch_feed(url: str, cache: dict) -> list:
             print(f"[feed] {url}: {e}")
             cache[url] = None
     return cache[url]
+
+
+def rss_full_text(entry) -> tuple[str, str | None]:
+    """Повний текст статті й фото, якщо видання кладе їх у RSS (безкоштовно, без запитів)."""
+    raw = max((c.get("value", "") for c in entry.get("content") or []), key=len, default="")
+    image = None
+    for m in (entry.get("media_content") or []) + (entry.get("media_thumbnail") or []):
+        if m.get("url"):
+            image = m["url"]
+            break
+    if not image:
+        for enc in entry.get("enclosures") or []:
+            if (enc.get("type") or "").startswith("image") and enc.get("href"):
+                image = enc["href"]
+                break
+    if not image:
+        m = re.search(r'<img[^>]+src=["\']([^"\']+)', raw, re.I)
+        image = html.unescape(m.group(1)) if m else None
+    paragraphs = [strip_html(p) for p in re.findall(r"<p[^>]*>(.*?)</p>", raw, re.S | re.I)]
+    text = "\n".join(p for p in paragraphs if len(p) > 40) or strip_html(raw)
+    return text[:12000], image
 
 
 def freshness_bonus(age_days: int | None) -> int:
@@ -173,6 +238,7 @@ def collect_candidates(state: list[dict]) -> list[dict]:
                 if link in seen_urls or key in seen_titles or key in items:
                     continue
                 summary = strip_html(e.get("summary", ""))[:600]
+                fulltext, rss_image = rss_full_text(e)
                 age = (now - published).days if published else None
                 items[key] = {
                     "title": title,
@@ -182,6 +248,8 @@ def collect_candidates(state: list[dict]) -> list[dict]:
                     "published": published.date().isoformat() if published else "",
                     "age_days": age,
                     "score": score(title, summary) + freshness_bonus(age),
+                    "fulltext": fulltext,
+                    "image": rss_image,
                 }
         print(f"[feed] вікно {window} дн.: кандидатів {len(items)}")
         if len(items) >= MIN_CANDIDATES:
@@ -288,14 +356,18 @@ def research_with_web(story: dict) -> str:
         "content": (
             "Знайди першоджерело цієї новини і стисло випиши факти англійською: хто, що, де, "
             "коли, цифри, результати, цитати. Лише перевірені факти з джерел, без домислів. "
-            "Останнім рядком напиши: SOURCE_URL: <пряме посилання на найкраще джерело>.\n\n"
+            "Останнім рядком напиши: SOURCE_URL: <пряме посилання на найкраще джерело>. "
+            "Якщо конкретних фактів (хто, що, де, деталі чи цифри) знайти не вдалося, "
+            "відповідай лише одним словом: NO_FACTS.\n\n"
             f"Новина: {story['title']}\nДжерело: {story['source']}\nАнонс: {story['summary']}\n"
             f"Посилання: {story['url']}"
         ),
     }]
     tools = [
         {"type": "web_search_20260209", "name": "web_search", "max_uses": 3},
-        {"type": "web_fetch_20260209", "name": "web_fetch", "max_uses": 2},
+        # Стаття займає 2-5 тис. токенів; ліміт відрізає лише меню, рекламу й коментарі
+        {"type": "web_fetch_20260209", "name": "web_fetch", "max_uses": 2,
+         "max_content_tokens": 8000},
     ]
     for _ in range(4):  # продовження після pause_turn
         resp = client.messages.create(
@@ -503,45 +575,77 @@ def save_json(path: Path, data) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def build_post(state: list[dict], exclude_titles: set[str] = frozenset()) -> dict | None:
-    """Знаходить історію і пише пост. Повертає чернетку (dict) або None."""
+def get_material(story: dict) -> tuple[str, str | None, str]:
+    """Факти для поста: кеш -> повний текст із RSS -> сторінка -> (лише якщо мало) веб-пошук."""
+    cached = cache_get(story["url"])
+    if cached:
+        return cached["text"], cached.get("image"), cached.get("final_url") or story["url"]
+
+    text, image, final_url = fetch_article(story["url"])
+    rss_text = story.get("fulltext") or ""
+    if len(rss_text) > len(text):
+        print(f"[story] беру повний текст із RSS ({len(rss_text)} симв.) — безкоштовно")
+        text = rss_text
+    image = image or story.get("image")
+    if len(text) < 1500:
+        print("[story] сторінка недоступна або коротка — досліджую через веб-пошук")
+        researched = research_with_web(story)
+        if researched.strip() == "NO_FACTS" or researched.strip().endswith("NO_FACTS"):
+            print("[story] пошук не знайшов конкретики — Opus не викликаю")
+            researched = ""
+        text = f"{text}\n\n{researched}".strip()
+        m = re.search(r"SOURCE_URL:\s*(https?://\S+)", researched)
+        if m and "news.google.com" not in m.group(1):
+            final_url = m.group(1).rstrip(").,>")
+            if not image:
+                _, image, final_url = fetch_article(final_url)
+    cache_put(story["url"], text, image, final_url)
+    return text, image, final_url
+
+
+def build_post(state: list[dict], exclude_titles: set[str] = frozenset(),
+               queue: list[dict] | None = None) -> dict | None:
+    """Знаходить історію і пише пост. Повертає чернетку (dict) або None.
+
+    queue — історії, які редактор уже відібрав зранку (у порядку якості). Кнопка
+    «Інша новина» бере наступну з цього списку, а не платить за вибір удруге.
+    """
     recent_titles = [p.get("headline") or p["title"] for p in state if not p.get("skipped")]
+    skipped_urls = {p["url"] for p in state if p.get("skipped")}
 
     def remember_skip(story: dict) -> None:
         """Відкинуту історію не досліджуємо вдруге (і не платимо за це)."""
         state.append({"date": now_utc().isoformat(timespec="seconds"),
                       "title": story["title"], "url": story["url"], "skipped": True})
 
-    candidates = [c for c in collect_candidates(state) if norm_title(c["title"]) not in exclude_titles]
-    if not candidates:
-        print("Немає нових кандидатів.")
-        return None
+    stories = [s for s in (queue or []) if norm_title(s["title"]) not in exclude_titles
+               and s["url"] not in skipped_urls]
+    if stories:
+        print(f"[select] беру з ранкового відбору редактора, лишилось {len(stories)}")
+    else:
+        candidates = [c for c in collect_candidates(state)
+                      if norm_title(c["title"]) not in exclude_titles]
+        if not candidates:
+            print("Немає нових кандидатів.")
+            return None
+        # Порядок історій — лише за якістю (вибір редактора), без компромісів заради економії.
+        stories = select_story(candidates, recent_titles)
 
-    # Порядок історій — лише за якістю (вибір редактора), без компромісів заради економії.
-    for story in select_story(candidates, recent_titles):
+    for i, story in enumerate(stories):
         print(f"[story] {story['title']}  {story['url']}")
-        text, image, final_url = fetch_article(story["url"])
-        if len(text) < 1500:
-            print("[story] сторінка недоступна або коротка — досліджую через веб-пошук")
-            researched = research_with_web(story)
-            text = f"{text}\n\n{researched}".strip()
-            m = re.search(r"SOURCE_URL:\s*(https?://\S+)", researched)
-            if m and "news.google.com" not in m.group(1):
-                final_url = m.group(1).rstrip(").,>")
-                if not image:
-                    _, image, final_url = fetch_article(final_url)
+        text, image, final_url = get_material(story)
         facts = text or story["summary"]
         if len(facts) < 300:
             print("[story] замало фактів, беру наступну історію")
             remember_skip(story)
             continue
         original_url = story["url"]
-        story["url"] = final_url
+        story = {**story, "url": final_url}
 
         post = write_post(story, facts, recent_titles)
         if post is None or not post.enough_facts:
             print("[story] замало конкретики для поста, беру наступну історію")
-            remember_skip(story)
+            remember_skip({**story, "url": original_url})
             continue
         if "news.google.com" in post.source_url:
             post.source_url = final_url
@@ -552,7 +656,8 @@ def build_post(state: list[dict], exclude_titles: set[str] = frozenset()) -> dic
         print("\n" + "=" * 60 + f"\n{message}\n" + "=" * 60)
         print(f"Символів: {visible_len(message)}, фото: {image or 'немає'}")
         return {"post": post.model_dump(), "image": image, "title": story["title"],
-                "url": final_url, "original_url": original_url}
+                "url": final_url, "original_url": original_url,
+                "queue": stories[i + 1:]}
     print("Жодна історія не пройшла.")
     return None
 
@@ -629,6 +734,7 @@ def cmd_draft(dry_run: bool) -> int:
     if old.get("status") == "pending" and old.get("date") == str(now_utc().date()):
         print("Чернетка на сьогодні вже є.")
         return 0
+    cache_prune()
     draft = build_post(state)
     if draft is None:
         if not dry_run:
@@ -717,7 +823,8 @@ def cmd_moderate(long_poll: int = 0) -> int:
             elif action == "another":
                 close_draft_buttons(admin_id, draft, "🔄 Шукаю іншу новину, це займе кілька хвилин…")
                 draft["rejected"].append(norm_title(draft["title"]))
-                new = build_post(state, exclude_titles=set(draft["rejected"]))
+                new = build_post(state, exclude_titles=set(draft["rejected"]),
+                                 queue=draft.get("queue"))
                 if new is None:
                     tg("sendMessage", chat_id=admin_id,
                        text="Іншої гідної новини не знайшов. Поточна чернетка лишається.")
