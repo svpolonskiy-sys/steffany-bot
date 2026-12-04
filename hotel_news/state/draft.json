@@ -1,30 +1,77 @@
 {
   "post": {
     "enough_facts": true,
-    "emoji": "📞",
-    "headline": "$80 000 на готель за 2 місяці: що показав кейс голосового AI-агента Dextr для мережі з 50+ об'єктів",
+    "emoji": "🔑",
+    "headline": "CHF 40 000 замість ставки: як 11-номерний Hotel ÜJA у Швейцарії працює командою з 4 людей",
     "paragraphs": [
-      "🤖 Постачальник AI-рішень **Dextr AI** оприлюднив кейс: мережа з понад 50 готелів підключила його голосового агента Daisy до лінії бронювання. Агент приймає дзвінки й створює бронювання напряму в PMS. Назву мережі не розкрито, цифри анонімізовано на прохання клієнта.",
-      "📊 Dextr наводить дані двох об'єктів. До запуску голосові бронювання там відставали від минулого року на 32–41%, а через 2 місяці виручка каналу була на 3–6% вищою за минулорічну. За даними компанії, Daisy відповідала **в 3,5–3,9 раза більше дзвінків**, ніж люди, а ADR таких бронювань був на 15–17% вищим. Підсумок — близько **$80K додаткової виручки на об'єкт**.",
-      "⚙️ Складні бронювання лишалися за живими агентами. Понад 70% дзвінків AI закривав самостійно, і це звільнило понад половину робочого часу персоналу на цих дзвінках. Впровадження супроводжували інженер і AI-стратег Dextr: двічі на тиждень вони проводили сесії з PMS-провайдером, контакт-центром і операційною командою мережі.",
-      "⚠️ Цифри варто читати з поправкою: це матеріал самого постачальника без незалежної перевірки, а заявлений **ROI 49–67x** стосується лише 2 об'єктів із понад 50."
+      "🏨 **Hotel ÜJA**, бутик-готель на 11 номерів у швейцарському Scuol, працює командою з **4 людей**. У 2025 році його перезапустили Simona Eicher, яка 5 років пропрацювала в McKinsey, і її партнер Claudio. Від підписання договору в лютому до відкриття в липні минуло 5 місяців.",
+      "🔑 Ресторан закрили, рецепція працює до 18:00. Гості, які приїжджають після 17:30, заздалегідь отримують повідомлення та цифровий ключ у телефоні. Система разом із монтажем коштувала **CHF 40 000**. За словами Eicher, це менше за річну зарплату одного працівника у Швейцарії, тож вона окупається менш ніж за рік. «Одна людина — це 10% моєї виручки», — пояснює власниця. Водночас кілька гостей у відгуках написали, що їм бракує живої зустрічі.",
+      "⚙️ Готель перейшов на PMS (систему управління готелем) Mews через її ставку на AI й автоматизацію. Eicher найбільше цінує таск-менеджмент: позначка про непереносимість лактози в гостя одразу потрапляє в замовлення сніданку. Не менш важлива інтеграція з бухгалтерією, яку власниця веде сама.",
+      "📊 Близько 90% гостей — швейцарці, і лише **10% бронювань** надходить через OTA (онлайн-агентства бронювання), решта — прямі. Готель знаходять через Google Search і Maps, дедалі частіше через соцмережі. Маркетинг здебільшого органічний.",
+      "🎙 Цим кейсом Eicher поділилася в подкасті гендиректора Mews Matt Welle. Її головна теза: технології **цінніші для малих готелів**, бо великі можуть покластися на персонал."
     ],
-    "conclusion": "💡 Телефонний канал бронювання часто недооцінюють, хоча саме там готелі втрачають дзвінки й гроші. Кейс показує, що результат AI залежить не лише від моделі, а й від **глибокої інтеграції з PMS** і регулярного доналаштування, тож ці умови варто прописувати в договорі з постачальником.",
+    "conclusion": "Для малого готелю автоматизація — це передусім питання фонду оплати праці, а не моди на інновації. Але економія виправдана, лише якщо брак живого контакту компенсовано якісним сервісом там, де персонал залишився.",
     "hashtags": [
-      "ГолосовийAI",
-      "Бронювання",
-      "DextrAI"
+      "МаліГотелі",
+      "ЦифровийКлюч",
+      "Mews"
     ],
-    "source_name": "Dextr AI (кейс опубліковано на Hospitality Net)",
-    "source_url": "https://www.dextr.ai/case-studies/reservation-contact-centers/"
+    "source_name": "Hospitality Net",
+    "source_url": "https://www.hospitalitynet.org/opinion/4135850/why-small-hotels-need-tech-more-than-big-ones"
   },
-  "image": "https://www.dextr.ai/img/home-new/case-studies/case-study-reservation-contact-centers.png",
-  "title": "How a 50+ Property Hotel Chain Added $80K in Revenue per Property in 2 Months With Dextr AI",
-  "url": "https://www.dextr.ai/case-studies/reservation-contact-centers/",
-  "original_url": "https://www.hospitalitynet.org/casestudy/4135822/how-a-50-property-hotel-chain-added-80k-in-revenue-per-property-in-2-months-with-dextr-ai",
+  "image": null,
+  "title": "Switzerland’s 11-room Hotel ÜJA relies on automation to operate with a team of four",
+  "url": "https://www.hospitalitynet.org/opinion/4135850/why-small-hotels-need-tech-more-than-big-ones",
+  "original_url": "https://www.hospitalitynet.org/opinion/4135850/why-small-hotels-need-tech-more-than-big-ones?utm_source=rss&utm_medium=rss&utm_campaign=why-small-hotels-need-tech-more-than-big-ones",
+  "queue": [
+    {
+      "title": "AI Assistants Cancel and Rebook Hotel Stays When Rates Fall, Distorting Booking Pace",
+      "url": "https://www.linkedin.com/posts/willphillipson_free-cancellation-is-an-option-hotels-have-ugcPost-7534055846947930112-q3ZL/?utm_source=rss&utm_medium=rss&utm_campaign=on-the-books-william-phillipson",
+      "summary": "🏨 Hotels have offered free cancellation for decades, but personal AI assistants can now cancel and rebook whenever rates drop. Hotel systems treat these as 2 unrelated reservations, failing to link the departing guest with the returning one. This can make booking pace appear stronger than it really is, masking repeat activity by the same guest. The post AI Assistants Cancel and Rebook Hotel Stays When Rates Fall, Distorting Booking Pace first appeared on 10 Minutes News for Hoteliers .",
+      "source": "10 Minutes News for Hoteliers",
+      "published": "2026-12-03",
+      "age_days": 0,
+      "score": 14,
+      "fulltext": "",
+      "image": null
+    },
+    {
+      "title": "Hotel Tech-in: The multilingual ‘Synth Human’ answering guests’ questions",
+      "url": "https://www.hoteldive.com/news/rosa-sizzle-multilingual-synth-human-hotels/875858/",
+      "summary": "Sizzle Inc. recently launched the AI-powered “Rosa” concierge at Sheraton Universal Hotel in California to eliminate the logistical frustrations that come with travel.",
+      "source": "Hotel Dive - Latest News",
+      "published": "2026-11-30",
+      "age_days": 3,
+      "score": 15,
+      "fulltext": "",
+      "image": null
+    },
+    {
+      "title": "Resorts World Sentosa unveils AI Living Lab for tourism",
+      "url": "https://www.ttgasia.com/2026/12/03/resorts-world-sentosa-unveils-ai-living-lab-for-tourism/",
+      "summary": "Resorts World Sentosa (RWS) has launched Symbiosis, an AI Living Lab for Tourism, to develop AI and robotics solutions aimed at improving operations, infrastructure and workforce capabilities in Singapore’s tourism industry. Supported by the Infocomm Media Development Authority and Singapore Tourism Board, the initiative aligns with Singapore’s digital economy ambitions and Tourism 2040 vision. Led […]",
+      "source": "TTG Asia",
+      "published": "2026-12-03",
+      "age_days": 0,
+      "score": 15,
+      "fulltext": "Resorts World Sentosa (RWS) has launched Symbiosis, an AI Living Lab for Tourism, to develop AI and robotics solutions aimed at improving operations, infrastructure and workforce capabilities in Singapore’s tourism industry.\nSupported by the Infocomm Media Development Authority and Singapore Tourism Board, the initiative aligns with Singapore’s digital economy ambitions and Tourism 2040 vision.\nLed by RWS, Symbiosis will test solutions to operational and manpower challenges at the integrated resort, with the aim of sharing applications with the wider hospitality industry.\nThe initiative could also provide solutions for other sectors, including business parks, hospitals, shopping malls and logistics facilities, where robots need to operate in environments with large numbers of people.\nRWS CEO Lee Shi Ruh said the initiative would help employees use technology to improve guest services while developing their skills.\n“Tourism will always be about people. As we build a more connected, experience-led destination, our people must remain at the centre, with technology helping them serve our guests better.\n“Through Symbiosis, we can equip more than 8,000 team members to work confidently alongside AI and robotics, test what creates genuine value, and share what we learn with the wider industry.”\nMay Yeo, senior vice president, human resources and administration at RWS, said employee involvement was central to the initiative.\n“Our approach is to involve our team members directly in the process, help them understand how AI and robotics can support their daily work, reduce repetitive tasks and give them more time to focus on guests.\n“Importantly, our team members play an active role in shaping these solutions. They understand our daily operations best and know where technology can make a difference. We encourage them to identify tasks that could benefit.”\nAlvin Tan, executive vice president, IT at RWS, said the resort aims to reach 300 employees by the end of 2026 through Empathy One, an AI-powered app that uses virtual guest avatars to help staff practise handling challenging customer interactions.\n“We’re also looking at adding scenarios that reflect the situations our guest-facing teams encounter across the resort.”\nTan said Symbiosis would support ongoing innovation and transformation across the industry and workforce.\n“Ideas will become pilots, pilots will become solutions, and solutions will transform the industry.”",
+      "image": "http://ttgasia.2017.ttgasia.com/wp-content/uploads/sites/2/2026/12/Alvin-Tan_Lee-Shi-Ruh-640.jpg"
+    },
+    {
+      "title": "US$89,000 humanoid AI robot hits the streets of New York - CNA",
+      "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE93U0VvekJhdVZCbTFlQVVUNkxmaGJibHdEU3BvdXYxYXF0SU85RF84NUtvS2VwbGtKSGswV1dVQk5rcUNjUE80Wng1akt6S3pWNW9ScTExOTFxWFUxWWw4bVlaaHNYcTUzS3RrN2lZQ2RvTjhPM25pZU1OZ3A?oc=5",
+      "summary": "US$89,000 humanoid AI robot hits the streets of New York CNA",
+      "source": "CNA",
+      "published": "2026-12-04",
+      "age_days": 0,
+      "score": 24,
+      "fulltext": "",
+      "image": null
+    }
+  ],
   "status": "published",
-  "date": "2026-12-03",
-  "deadline": "2026-12-03T09:13:25+00:00",
+  "date": "2026-12-04",
+  "deadline": "2026-12-04T08:54:22+00:00",
   "rejected": [],
-  "draft_message_id": 3
+  "draft_message_id": 7
 }
