@@ -871,7 +871,20 @@ def cmd_draft(dry_run: bool) -> int:
         print("Чернетка на сьогодні вже є.")
         return 0
     cache_prune()
-    draft = build_post(state)
+    exclude: set[str] = set()
+    if dry_run and os.environ.get("PREVIEW_DIR"):
+        # Попередні пробні статті рахуємо як уже опубліковані: нова стаття — інша історія,
+        # а теми чергуються так само, як у справжньому каналі
+        for f in sorted(Path(os.environ["PREVIEW_DIR"]).glob("*.md")):
+            text = f.read_text(encoding="utf-8")
+            title = re.search(r"\*\*Обрана історія:\*\* \[(.+?)\]\(", text)
+            headline = re.search(r"^\S+ \*\*(.+?)\*\*$", text, re.M)
+            if title:
+                exclude.add(norm_title(title.group(1)))
+                state.append({"title": title.group(1), "url": "",
+                              "headline": headline.group(1) if headline else title.group(1)})
+        print(f"[preview] враховано пробних статей: {len(exclude)}")
+    draft = build_post(state, exclude_titles=exclude)
     if draft is None:
         if not dry_run:
             save_state(state)
