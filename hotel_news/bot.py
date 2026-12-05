@@ -28,6 +28,7 @@ import json
 import os
 import re
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -425,17 +426,34 @@ def research_with_web(story: dict) -> str:
             f"Посилання: {story['url']}"
         ),
     }]
+    # Прості версії пошуку й читання: без багатокрокового «фільтрування», яке перечитує
+    # усе по кілька разів (було до 130 тис. токенів за одне дослідження).
+    # Стаття займає 2-5 тис. токенів; ліміт відрізає лише меню, рекламу й коментарі.
     tools = [
+        {"type": "web_search_20250305", "name": "web_search", "max_uses": 3},
+        {"type": "web_fetch_20250910", "name": "web_fetch", "max_uses": 2,
+         "max_content_tokens": 8000},
+    ]
+    fallback_tools = [
         {"type": "web_search_20260209", "name": "web_search", "max_uses": 3},
-        # Стаття займає 2-5 тис. токенів; ліміт відрізає лише меню, рекламу й коментарі
         {"type": "web_fetch_20260209", "name": "web_fetch", "max_uses": 2,
          "max_content_tokens": 8000},
     ]
     for _ in range(4):  # продовження після pause_turn
-        resp = client.messages.create(
-            model=SEARCH_MODEL, max_tokens=16000, output_config={"effort": "medium"},
-            tools=tools, messages=messages,
-        )
+        try:
+            resp = client.messages.create(
+                model=SEARCH_MODEL, max_tokens=16000, output_config={"effort": "medium"},
+                tools=tools, messages=messages,
+            )
+        except anthropic.BadRequestError as err:
+            if tools is fallback_tools:
+                raise
+            print(f"[research] прості інструменти недоступні ({err.message}), беру новіші")
+            tools = fallback_tools
+            resp = client.messages.create(
+                model=SEARCH_MODEL, max_tokens=16000, output_config={"effort": "medium"},
+                tools=tools, messages=messages,
+            )
         track(resp, SEARCH_MODEL)
         log_research_volume(resp)
         if resp.stop_reason != "pause_turn":
@@ -924,7 +942,12 @@ def cmd_watch() -> int:
     """Чекає на рішення модератора і реагує за секунди (long polling), поки чернетка не закрита."""
     started = now_utc()
     while now_utc() - started < WATCH_LIMIT:
-        cmd_moderate(long_poll=25)
+        try:
+            cmd_moderate(long_poll=25)
+        except requests.RequestException as err:  # короткий обрив зв'язку з Telegram — не падаємо
+            print(f"[watch] зв'язок із Telegram обірвався ({err}), повторюю за 10 с")
+            time.sleep(10)
+            continue
         if load_json(DRAFT_FILE, {}).get("status") != "pending":
             print("[watch] чернетку закрито, завершую")
             return 0
