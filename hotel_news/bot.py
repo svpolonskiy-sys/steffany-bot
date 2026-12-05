@@ -60,6 +60,7 @@ PRICES = {
 }
 PRICE_PER_SEARCH = 0.01
 USAGE: dict[str, dict] = {}
+LAST_RUN: dict = {}  # що бачив і обрав редактор — для файлу попереднього перегляду
 
 
 def track(resp, model: str) -> None:
@@ -293,7 +294,9 @@ def collect_candidates(state: list[dict]) -> list[dict]:
         if len(items) >= MIN_CANDIDATES:
             break
 
-    return diverse_top(list(items.values()), MAX_CANDIDATES)
+    top = diverse_top(list(items.values()), MAX_CANDIDATES)
+    LAST_RUN["candidates"] = top
+    return top
 
 
 # ---------------------------------------------------------------------------
@@ -317,6 +320,9 @@ SELECTOR_SYSTEM = """Ти — шеф-редактор Telegram-каналу Sina
 3. Залучення гостей: маркетинг, прямі бронювання, персоналізація, кампанії, що спрацювали.
 4. Утримання гостей: програми лояльності, повторні візити, робота з відгуками.
 5. Першокласний клієнтський сервіс: фішки, ритуали й стандарти, які гості запам'ятовують.
+6. Курйози: смішні, дивні чи вірусні історії з готелів, з яких випливає урок для бізнесу \
+(сервіс, репутація, технології). Це рубрика «для настрою»: обирай її періодично — приблизно \
+раз на 5-7 постів, коли серед уже опублікованого давно не було курйозу.
 
 Обери історію, яку керівник готелю перешле своїй команді. Пріоритети:
 1. Конкретний кейс: реальний готель або мережа щось впровадили, є цифри або результат.
@@ -326,7 +332,7 @@ SELECTOR_SYSTEM = """Ти — шеф-редактор Telegram-каналу Sina
 Старіша історія варта вибору, лише якщо вона помітно цікавіша.
 
 Не обирай: кадрові призначення, угоди купівлі-продажу, фінансування, відкриття готелів без \
-інновацій, фінансову звітність, огляди бонусних програм для туристів, курйози без бізнес-ідеї, \
+інновацій, фінансову звітність, огляди бонусних програм для туристів, курйози не про готелі, \
 пресрелізи без суті, рекламу одного вендора без результату, теми, повторювані з уже \
 опублікованими."""
 
@@ -355,6 +361,8 @@ def select_story(candidates: list[dict], recent_titles: list[str]) -> list[dict]
         return candidates[:5]
     sel = resp.parsed_output
     print(f"[select] {sel.ranking} — {sel.reason}")
+    LAST_RUN["reason"] = sel.reason
+    LAST_RUN["ranking"] = [candidates[i]["title"] for i in sel.ranking if 0 <= i < len(candidates)]
     picked = [candidates[i] for i in sel.ranking if 0 <= i < len(candidates)]
     return picked or candidates[:5]
 
@@ -497,6 +505,8 @@ WRITER_SYSTEM = """Ти — автор Telegram-каналу Sinaptic Hotel News
 світі», «не секрет, що») і зайвих прикметників. Тон доброзичливий і впевнений.
 • Кожна історія має відповідати на питання керівника: що це дає готелю — гроші, гостей, \
 лояльність, економію, швидкість сервісу.
+• Курйозну чи смішну історію розповідай легко, з добрим гумором, але без глузування \
+з людей — і так само завершуй уроком для готелю.
 
 Структура (обов'язково):
 • ЗАГОЛОВОК — коротка інтрига або суть, 40-80 символів, бажано з цифрою.
@@ -656,10 +666,12 @@ def get_material(story: dict) -> tuple[str, str | None, str]:
     rss_text = story.get("fulltext") or ""
     if len(rss_text) > len(text):
         print(f"[story] беру повний текст із RSS ({len(rss_text)} симв.) — безкоштовно")
+        LAST_RUN["material"] = "повний текст із RSS (безкоштовно)"
         text = rss_text
     image = image or story.get("image")
     if len(text) < 1500:
         print("[story] сторінка недоступна або коротка — досліджую через веб-пошук")
+        LAST_RUN["material"] = "платне дослідження через веб-пошук"
         researched = research_with_web(story)
         if researched.strip() == "NO_FACTS" or researched.strip().endswith("NO_FACTS"):
             print("[story] пошук не знайшов конкретики — Opus не викликаю")
@@ -797,12 +809,65 @@ def publish_draft(state: list[dict], draft: dict, admin_id: int | None, how: str
                             f"✅ Опубліковано ({how}): https://t.me/{CHANNEL_HANDLE}/{message_id}")
 
 
+def save_preview(draft: dict, folder: Path) -> None:
+    """Пробна стаття у файл (Markdown) — щоб переглянути її на GitHub, нічого не публікуючи."""
+    post = Post(**draft["post"])
+    message = render(post)
+    md = re.sub(r"<a href=\"([^\"]+)\">(.*?)</a>", r"[\2](\1)", message)
+    md = html.unescape(re.sub(r"</?b>", "**", md))
+    stamp = datetime.now(KYIV)
+    slug = re.sub(r"[^a-z0-9]+", "-", draft["title"].lower())[:50].strip("-") or "post"
+    path = folder / f"{stamp:%Y-%m-%d-%H%M}-{slug}.md"
+    picked = LAST_RUN.get("ranking", [])
+    lines = [
+        f"# Пробна стаття — {stamp:%d.%m.%Y %H:%M} (Київ)",
+        "",
+        "> Нічого не опубліковано: це лише попередній перегляд.",
+        "",
+        "## Пост, як його побачать у каналі",
+        "",
+        *([f"![фото до поста]({draft['image']})", ""] if draft.get("image") else []),
+        md,
+        "",
+        "## Як бот обрав і написав статтю",
+        "",
+        f"- **Обрана історія:** [{draft['title']}]({draft['original_url']})",
+        f"- **Чому редактор її обрав:** {LAST_RUN.get('reason', '—')}",
+        f"- **Звідки взято факти:** {LAST_RUN.get('material', 'сторінка статті (безкоштовно)')}",
+        f"- **Довжина поста:** {visible_len(message)} символів"
+        f" ({'влазить' if visible_len(message) <= CAPTION_LIMIT else 'не влазить'} у підпис під фото)",
+        f"- **Фото:** {draft.get('image') or 'немає'}",
+        "",
+        "**П'ятірка редактора** (від найкращої):",
+        "",
+        *[f"{i}. {t}" for i, t in enumerate(picked, 1)],
+        "",
+        "## Вартість",
+        "",
+        "```",
+        cost_report(),
+        "```",
+        "",
+        "## Усі кандидати, яких бачив редактор",
+        "",
+        "| Бали | Тема | Новина | Вік, дн. |",
+        "|---|---|---|---|",
+        *[f"| {c['score']} | {topic_of(c['title'], c['summary'])} | "
+          f"[{c['title'].replace('|', '/')[:110]}]({c['url']}) | {c['age_days'] if c['age_days'] is not None else '?'} |"
+          for c in LAST_RUN.get("candidates", [])],
+        "",
+    ]
+    folder.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines), encoding="utf-8")
+    print(f"[preview] збережено: {path}")
+
+
 def cmd_draft(dry_run: bool) -> int:
     """Ранок: готує пост. Є модератор — надсилає йому чернетку, нема — публікує одразу."""
     state = load_state()
     mod = load_json(MOD_FILE, {})
     old = load_json(DRAFT_FILE, {})
-    if old.get("status") == "pending" and old.get("date") == str(now_utc().date()):
+    if not dry_run and old.get("status") == "pending" and old.get("date") == str(now_utc().date()):
         print("Чернетка на сьогодні вже є.")
         return 0
     cache_prune()
@@ -812,6 +877,8 @@ def cmd_draft(dry_run: bool) -> int:
             save_state(state)
         return 1
     if dry_run:
+        if os.environ.get("PREVIEW_DIR"):
+            save_preview(draft, Path(os.environ["PREVIEW_DIR"]))
         if os.environ.get("HOTEL_NEWS_BOT_TOKEN"):
             print(f"[tg] токен бота дійсний: @{tg('getMe')['result']['username']} (пробний запуск)")
         return 0

@@ -1,0 +1,40 @@
+name: Sinaptic Hotel News — article preview
+
+# Пробні статті для гілки claude/article-preview: тут аналізуємо теми й формат постів.
+# Запускається сам після кожного оновлення гілки. У Telegram нічого не публікує:
+# токен бота сюди не передається взагалі. Стаття зберігається файлом у hotel_news/previews/.
+on:
+  push:
+    branches: [claude/article-preview]
+    paths-ignore: ['hotel_news/previews/**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: article-preview
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r hotel_news/requirements.txt
+      - name: Generate preview article (no Telegram)
+        run: python hotel_news/bot.py draft --dry-run
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          PREVIEW_DIR: hotel_news/previews
+      - name: Save preview to the branch
+        run: |
+          git config user.name "hotel-news-bot"
+          git config user.email "hotel-news-bot@users.noreply.github.com"
+          git add hotel_news/previews/
+          if ! git diff --cached --quiet; then
+            git commit -m "preview: пробна стаття $(date -u +'%F %H:%M') [skip ci]"
+            for i in 1 2 3; do git pull --rebase -q origin claude/article-preview && git push -q origin HEAD:claude/article-preview && break; sleep 5; done
+          fi

@@ -34,6 +34,13 @@ FEEDS = [
     # Першокласний сервіс і досвід гостя
     "https://news.google.com/rss/search?q=hospitality+automation+guest+experience+when:{window}&hl=en-US&gl=US&ceid=US:en",
     "https://news.google.com/rss/search?q=hotel+personalization+guests+when:{window}&hl=en-US&gl=US&ceid=US:en",
+    # Курйози, смішні й вірусні історії з готелів — рубрика «для настрою», періодично
+    "https://news.google.com/rss/search?q=hotel+guest+(funny+OR+bizarre+OR+weird+OR+viral)+when:{window}&hl=en-US&gl=US&ceid=US:en",
+    "https://news.google.com/rss/search?q=%22strangest+hotel%22+OR+%22unusual+hotel+request%22+OR+%22hotel+staff+went+viral%22+when:{window}&hl=en-US&gl=US&ceid=US:en",
+    "https://news.google.com/rss/search?q=hotel+robot+(funny+OR+fail+OR+viral)+when:{window}&hl=en-US&gl=US&ceid=US:en",
+    "https://news.google.com/rss/search?q=%22front+desk%22+hotel+guest+(TikTok+OR+Reddit)+when:{window}&hl=en-US&gl=US&ceid=US:en",
+    "https://news.google.com/rss/search?q=hotel+site:soranews24.com+when:{window}&hl=en-US&gl=US&ceid=US:en",
+    "https://news.google.com/rss/search?q=hotel+go%C5%9B%C4%87+(dziwne+OR+zabawne+OR+nietypowe)+when:{window}&hl=pl&gl=PL&ceid=PL:pl",
     # Європа: AI і роботи в польських і німецьких готелях
     "https://news.google.com/rss/search?q=hotel+sztuczna+inteligencja+when:{window}&hl=pl&gl=PL&ceid=PL:pl",
     "https://news.google.com/rss/search?q=hotel+KI+Roboter+when:{window}&hl=de&gl=DE&ceid=DE:de",
@@ -71,6 +78,13 @@ TOPIC_KEYWORDS = {
         "personaliz": 3, "personalis": 3, "campaign": 2, "marketing": 2, "upsell": 2,
         "conversion": 2, "review": 1, "social media": 1, "influencer": 1, "маркетинг": 2,
         "лояльн": 2,
+    },
+    "fun": {
+        "funny": 3, "hilarious": 3, "bizarre": 3, "weird": 3, "viral": 3, "strange": 2,
+        "quirky": 2, "unusual": 2, "odd": 2, "prank": 2, "tiktok": 2, "left behind": 2,
+        "lost and found": 2, "смішн": 3, "дивн": 3, "курйоз": 3, "вірусн": 3,
+        "zabawn": 3, "dziwn": 3, "nietypow": 2, "śmieszn": 3, "kurios": 3, "skurril": 3,
+        "lustig": 2,
     },
     "service": {
         "guest experience": 3, "guest satisfaction": 3, "service": 1, "hospitality culture": 2,
