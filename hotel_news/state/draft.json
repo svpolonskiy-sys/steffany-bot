@@ -1,77 +1,76 @@
 {
   "post": {
     "enough_facts": true,
-    "emoji": "🔑",
-    "headline": "CHF 40 000 замість ставки: як 11-номерний Hotel ÜJA у Швейцарії працює командою з 4 людей",
+    "emoji": "🤖",
+    "headline": "Заселення за хвилину і роботи-кур'єри: YOTEL відкрив 250 номерів у бангкокському проєкті за THB20 млрд",
     "paragraphs": [
-      "🏨 **Hotel ÜJA**, бутик-готель на 11 номерів у швейцарському Scuol, працює командою з **4 людей**. У 2025 році його перезапустили Simona Eicher, яка 5 років пропрацювала в McKinsey, і її партнер Claudio. Від підписання договору в лютому до відкриття в липні минуло 5 місяців.",
-      "🔑 Ресторан закрили, рецепція працює до 18:00. Гості, які приїжджають після 17:30, заздалегідь отримують повідомлення та цифровий ключ у телефоні. Система разом із монтажем коштувала **CHF 40 000**. За словами Eicher, це менше за річну зарплату одного працівника у Швейцарії, тож вона окупається менш ніж за рік. «Одна людина — це 10% моєї виручки», — пояснює власниця. Водночас кілька гостей у відгуках написали, що їм бракує живої зустрічі.",
-      "⚙️ Готель перейшов на PMS (систему управління готелем) Mews через її ставку на AI й автоматизацію. Eicher найбільше цінує таск-менеджмент: позначка про непереносимість лактози в гостя одразу потрапляє в замовлення сніданку. Не менш важлива інтеграція з бухгалтерією, яку власниця веде сама.",
-      "📊 Близько 90% гостей — швейцарці, і лише **10% бронювань** надходить через OTA (онлайн-агентства бронювання), решта — прямі. Готель знаходять через Google Search і Maps, дедалі частіше через соцмережі. Маркетинг здебільшого органічний.",
-      "🎙 Цим кейсом Eicher поділилася в подкасті гендиректора Mews Matt Welle. Її головна теза: технології **цінніші для малих готелів**, бо великі можуть покластися на персонал."
+      "🏨 Лондонський бренд **YOTEL** у жовтні відкрив свій перший готель у Таїланді: **YOTEL Bangkok Sukhumvit** на 250 номерів. Це 24-й об'єкт мережі у світі й четвертий в Азії. Компанія робить ставку на технологічний формат і на розташування всередині великого mixed-use комплексу, де поєднано офіси, ритейл і простори для подій.",
+      "⚙️ Гості заселяються через кіоски самообслуговування, і процедура зазвичай триває **менше хвилини**. Доставку в номери виконують сервісні роботи. Ціни стартують від THB1,800 (близько S$68) за ніч, а на період відкриття діє знижка 20%. Перших гостей готель прийняв 15 жовтня, і, за даними Stacked Homes, значну частку серед них поки становлять місцеві.",
+      "🏢 Готель розташований у Cloud 11, комплексі тайського девелопера MQDC вартістю **THB20 млрд** (близько S$758 млн), збудованому навколо найбільшого в Бангкоку парку на даху. Площа комплексу перевищує 2,69 млн кв. футів, у ньому є зала на 3 000 осіб і театр на 500 місць. Board of Investment Таїланду схвалив податкові пільги для контент-компаній, які розмістяться в Cloud 11, проте офісна вежа ще заповнюється.",
+      "📈 CEO Phil Andreopoulos очолив YOTEL у вересні 2025 року після 24 років у Marriott International. Він називає Cloud 11 **«серцем креативної економіки Таїланду»**. Мережа планує найближчими роками **втричі збільшити портфель**, а безконтактний сервіс дає їй змогу масштабуватися без пропорційного зростання штату."
     ],
-    "conclusion": "Для малого готелю автоматизація — це передусім питання фонду оплати праці, а не моди на інновації. Але економія виправдана, лише якщо брак живого контакту компенсовано якісним сервісом там, де персонал залишився.",
+    "conclusion": "Модель YOTEL поєднує автоматизований сервіс із попитом, який генерує сам комплекс: офіси, події, коворкінг. Для готельєрів це орієнтир: технології скорочують витрати, але завантаження залежить від того, наскільки швидко оживе локація навколо.",
     "hashtags": [
-      "МаліГотелі",
-      "ЦифровийКлюч",
-      "Mews"
+      "ГотельніТехнології",
+      "SelfCheckIn",
+      "YOTEL"
     ],
-    "source_name": "Hospitality Net",
-    "source_url": "https://www.hospitalitynet.org/opinion/4135850/why-small-hotels-need-tech-more-than-big-ones"
+    "source_name": "Stacked Homes",
+    "source_url": "https://stackedhomes.com/yotel-opens-first-thailand-hotel-bangkok/"
   },
-  "image": null,
-  "title": "Switzerland’s 11-room Hotel ÜJA relies on automation to operate with a team of four",
-  "url": "https://www.hospitalitynet.org/opinion/4135850/why-small-hotels-need-tech-more-than-big-ones",
-  "original_url": "https://www.hospitalitynet.org/opinion/4135850/why-small-hotels-need-tech-more-than-big-ones?utm_source=rss&utm_medium=rss&utm_campaign=why-small-hotels-need-tech-more-than-big-ones",
+  "image": "https://stacked-editorial.sgp1.digitaloceanspaces.com/editorial/wp-content/uploads/2026/12/04164425/BKK_N181-16x9-1.jpg",
+  "title": "We Stayed at a Hotel Where a Robot Delivers Your Food and Check-In Takes Under a Minute - Stacked Homes",
+  "url": "https://stackedhomes.com/yotel-opens-first-thailand-hotel-bangkok/",
+  "original_url": "https://news.google.com/rss/articles/CBMidEFVX3lxTFBJTlFoT2U2RlZMM21iTWRGdUZGQW8waF9pVmc2OWxxNk96czUxZlJJdEI5TjJGa0VheFJ4UHF1NE9hTThsX011dFE1dkFFdldFRkwxNHZDa3ZhYkNMYkJUQVpOa3ZUZktpcHpXbzUzcmk0SC1G?oc=5",
   "queue": [
     {
-      "title": "AI Assistants Cancel and Rebook Hotel Stays When Rates Fall, Distorting Booking Pace",
-      "url": "https://www.linkedin.com/posts/willphillipson_free-cancellation-is-an-option-hotels-have-ugcPost-7534055846947930112-q3ZL/?utm_source=rss&utm_medium=rss&utm_campaign=on-the-books-william-phillipson",
-      "summary": "🏨 Hotels have offered free cancellation for decades, but personal AI assistants can now cancel and rebook whenever rates drop. Hotel systems treat these as 2 unrelated reservations, failing to link the departing guest with the returning one. This can make booking pace appear stronger than it really is, masking repeat activity by the same guest. The post AI Assistants Cancel and Rebook Hotel Stays When Rates Fall, Distorting Booking Pace first appeared on 10 Minutes News for Hoteliers .",
+      "title": "Lumina study finds 55% of AI web searches named hotels across 47 trip scenarios",
+      "url": "https://www.hospitalitynet.org/opinion/4135867/id-try-to-book-my-own-hotel-before-paying-for-more-traffic?utm_source=rss&utm_medium=rss&utm_campaign=id-try-to-book-my-own-hotel-before-paying-for-more-traffic",
+      "summary": "🏨 Lumina Frontier tested ChatGPT, Claude, Gemini and Perplexity across 47 trip scenarios in Italy and Switzerland: 55% of web searches named a hotel, 24% searched within one site and 21% were general. In a separate Maldives test, ChatGPT initially overlooked 21 matching resorts. Founder and CEO Marco Di Cesare recommends hotels show exact room features, prices, availability and direct booking links before increasing ad spending. The post Lumina study finds 55% of AI web searches named hotels across 47 trip scenarios first appeared on 10 Minutes News for Hoteliers .",
       "source": "10 Minutes News for Hoteliers",
-      "published": "2026-12-03",
-      "age_days": 0,
-      "score": 14,
-      "fulltext": "",
-      "image": null
-    },
-    {
-      "title": "Hotel Tech-in: The multilingual ‘Synth Human’ answering guests’ questions",
-      "url": "https://www.hoteldive.com/news/rosa-sizzle-multilingual-synth-human-hotels/875858/",
-      "summary": "Sizzle Inc. recently launched the AI-powered “Rosa” concierge at Sheraton Universal Hotel in California to eliminate the logistical frustrations that come with travel.",
-      "source": "Hotel Dive - Latest News",
-      "published": "2026-11-30",
-      "age_days": 3,
-      "score": 15,
-      "fulltext": "",
-      "image": null
-    },
-    {
-      "title": "Resorts World Sentosa unveils AI Living Lab for tourism",
-      "url": "https://www.ttgasia.com/2026/12/03/resorts-world-sentosa-unveils-ai-living-lab-for-tourism/",
-      "summary": "Resorts World Sentosa (RWS) has launched Symbiosis, an AI Living Lab for Tourism, to develop AI and robotics solutions aimed at improving operations, infrastructure and workforce capabilities in Singapore’s tourism industry. Supported by the Infocomm Media Development Authority and Singapore Tourism Board, the initiative aligns with Singapore’s digital economy ambitions and Tourism 2040 vision. Led […]",
-      "source": "TTG Asia",
-      "published": "2026-12-03",
-      "age_days": 0,
-      "score": 15,
-      "fulltext": "Resorts World Sentosa (RWS) has launched Symbiosis, an AI Living Lab for Tourism, to develop AI and robotics solutions aimed at improving operations, infrastructure and workforce capabilities in Singapore’s tourism industry.\nSupported by the Infocomm Media Development Authority and Singapore Tourism Board, the initiative aligns with Singapore’s digital economy ambitions and Tourism 2040 vision.\nLed by RWS, Symbiosis will test solutions to operational and manpower challenges at the integrated resort, with the aim of sharing applications with the wider hospitality industry.\nThe initiative could also provide solutions for other sectors, including business parks, hospitals, shopping malls and logistics facilities, where robots need to operate in environments with large numbers of people.\nRWS CEO Lee Shi Ruh said the initiative would help employees use technology to improve guest services while developing their skills.\n“Tourism will always be about people. As we build a more connected, experience-led destination, our people must remain at the centre, with technology helping them serve our guests better.\n“Through Symbiosis, we can equip more than 8,000 team members to work confidently alongside AI and robotics, test what creates genuine value, and share what we learn with the wider industry.”\nMay Yeo, senior vice president, human resources and administration at RWS, said employee involvement was central to the initiative.\n“Our approach is to involve our team members directly in the process, help them understand how AI and robotics can support their daily work, reduce repetitive tasks and give them more time to focus on guests.\n“Importantly, our team members play an active role in shaping these solutions. They understand our daily operations best and know where technology can make a difference. We encourage them to identify tasks that could benefit.”\nAlvin Tan, executive vice president, IT at RWS, said the resort aims to reach 300 employees by the end of 2026 through Empathy One, an AI-powered app that uses virtual guest avatars to help staff practise handling challenging customer interactions.\n“We’re also looking at adding scenarios that reflect the situations our guest-facing teams encounter across the resort.”\nTan said Symbiosis would support ongoing innovation and transformation across the industry and workforce.\n“Ideas will become pilots, pilots will become solutions, and solutions will transform the industry.”",
-      "image": "http://ttgasia.2017.ttgasia.com/wp-content/uploads/sites/2/2026/12/Alvin-Tan_Lee-Shi-Ruh-640.jpg"
-    },
-    {
-      "title": "US$89,000 humanoid AI robot hits the streets of New York - CNA",
-      "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE93U0VvekJhdVZCbTFlQVVUNkxmaGJibHdEU3BvdXYxYXF0SU85RF84NUtvS2VwbGtKSGswV1dVQk5rcUNjUE80Wng1akt6S3pWNW9ScTExOTFxWFUxWWw4bVlaaHNYcTUzS3RrN2lZQ2RvTjhPM25pZU1OZ3A?oc=5",
-      "summary": "US$89,000 humanoid AI robot hits the streets of New York CNA",
-      "source": "CNA",
       "published": "2026-12-04",
       "age_days": 0,
-      "score": 24,
+      "score": 16,
+      "fulltext": "",
+      "image": null
+    },
+    {
+      "title": "Resorts World Sentosa Tests AI and Robotics Across Its Hotels and Attractions | - Hotel Technology News",
+      "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxNaTJUWmwxLTRjQTVKU1kzUUV0RzVaY2pNSzFFU1UtZkE1LVFxOElYekRVbDlXZk5pNkY2dHB6a0E4WW5jLUczblJkbUFJUUlVNjE1andIRC1WalAxbmNQZUpzV3hkd1VSTkdZWkE0ejJob0RlVlVjQWtvMGFISWE0czBRODY4QTFvQlk3MTBGbHBsLWV5aEVVT2RLWDhneDVLZks3bzA5TDlhVnd3alk0NEwtTlZDZ3R0NHc?oc=5",
+      "summary": "Resorts World Sentosa Tests AI and Robotics Across Its Hotels and Attractions | Hotel Technology News",
+      "source": "Hotel Technology News",
+      "published": "2026-11-29",
+      "age_days": 5,
+      "score": 22,
+      "fulltext": "",
+      "image": null
+    },
+    {
+      "title": "New York: Humanoider Roboter Futurist tanzt und macht Selfies mit Passanten - Yahoo Nachrichten",
+      "url": "https://news.google.com/rss/articles/CBMijAFBVV95cUxQWGhJMGl3NGZrd0YwQklhNEJnZGJyMXAzXzdEV3ZZendkMjdDaG5VWHRrZThoTHllRUZzMFVYUTVIRXNOc3hpMnZVZW93ZEgyM2tlQTV4TGVGcmZXUGJfd2hlYmVmeHNhemNfdFRINlplNEFUaGdrMUE4RU1rdUpLcUJVNzhYVmFFcVNjbg?oc=5",
+      "summary": "New York: Humanoider Roboter Futurist tanzt und macht Selfies mit Passanten Yahoo Nachrichten",
+      "source": "Yahoo Nachrichten",
+      "published": "2026-12-04",
+      "age_days": 0,
+      "score": 18,
+      "fulltext": "",
+      "image": null
+    },
+    {
+      "title": "I keep seeing hotels sold a fashionable AI checklist. An llms.txt file. FAQ schema. Crawler settings. A promise that this is how you get into ChatGPT. I went back to the source before repeating… | Usama Aslam",
+      "url": "https://www.linkedin.com/posts/usama-aslam-8ab464134_i-keep-seeing-hotels-sold-a-fashionable-ai-share-7534610408452665344-m4ml/?utm_source=rss&utm_medium=rss&utm_campaign=i-keep-seeing-hotels-sold-a-fashionable-ai-checklist-an-llms-txt-file-faq-schema-crawler-settings-a-promise-that-this-is-how-you-get-into-chatgpt-i-went-back-to-the-source-before-repeating",
+      "summary": "I keep seeing hotels sold a fashionable AI checklist. An llms.txt file. FAQ schema. Crawler settings. A promise that this is how you get into … The post I keep seeing hotels sold a fashionable AI checklist. An llms.txt file. FAQ schema. Crawler settings. A promise that this is how you get into ChatGPT. I went back to the source before repeating… | Usama Aslam first appeared on 10 Minutes News for Hoteliers .",
+      "source": "10 Minutes News for Hoteliers",
+      "published": "2026-12-04",
+      "age_days": 0,
+      "score": 25,
       "fulltext": "",
       "image": null
     }
   ],
-  "status": "published",
-  "date": "2026-12-04",
-  "deadline": "2026-12-04T08:54:22+00:00",
+  "status": "pending",
+  "date": "2026-12-05",
+  "deadline": "2026-12-05T08:53:57+00:00",
   "rejected": [],
-  "draft_message_id": 7
+  "draft_message_id": 9
 }
