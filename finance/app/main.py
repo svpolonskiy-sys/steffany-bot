@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import categorize as cat, config, control, counterparties as cps, drill, monitor, payroll, payrun, pl, privat, reports, sync
+from . import audit_bot, categorize as cat, config, control, counterparties as cps, drill, monitor, payroll, payrun, pl, privat, reports, sync
 from .db import (account_balances, add_audit, connect, get_setting, insert_tx, lock, now_local, set_setting,
                  update_tx)
 from .security import encrypt, hash_password, verify_password
@@ -84,6 +84,8 @@ async def scheduler():
                 set_setting(c, "monitor_day", now_k.date().isoformat())
                 await asyncio.to_thread(monitor.run, c)
                 control.run(c)
+            if (now_k.hour, now_k.minute) >= (20, 30) and now_k.hour < 23 and get_setting(c, "audit_day") != now_k.date().isoformat() and audit_bot.configured(c):
+                await asyncio.to_thread(audit_bot.run_scheduled, c)         # the evening audit -> Telegram, 20:30 Kyiv
         except Exception:
             log.exception("scheduler error")
 

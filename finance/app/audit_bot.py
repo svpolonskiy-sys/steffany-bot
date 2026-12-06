@@ -1,0 +1,274 @@
+"""Evening audit (20:30 Kyiv) -> Telegram bot.
+
+Looks at everything that happened in the salon during the day and sends a short message with what needs a human look:
+duplicated payments, unusual payments (new payee, amount far above the category's norm), payments without a category or
+purpose, and procedures whose material cost (write-offs in Alteg) is abnormally high. A clean day gives one line.
+
+The bot token and chat id live in `settings` (token encrypted), so nothing secret is in code or git."""
+import logging
+import re
+import statistics
+from collections import defaultdict
+from datetime import datetime, timedelta
+
+import requests
+
+from . import alteg, config
+from .db import get_setting, lock, set_setting
+from .security import decrypt, encrypt
+
+log = logging.getLogger("audit")
+TG_API = "https://api.telegram.org"
+CLEAN = "сьогодні без зауважень"
+MAX_LINES = 30
+BIG = 300_000                     # kopecks: payments from 3 000 грн are checked for "new payee" / "far above the norm"
+SKIP_CATEGORIES = ("Зарплата", "Податки", "Виведення грошей з бізнесу", "Відпускні")
+HISTORY_DAYS = 60                 # window of the cost baseline
+MIN_SERVICE_SAMPLES = 6
+MIN_GOOD_SAMPLES = 8
+
+
+def uah(kop) -> str:
+    return f"{round(kop / 100):,}".replace(",", " ") + " ₴"
+
+
+def money(v) -> str:
+    return f"{round(float(v)):,}".replace(",", " ") + " ₴"
+
+
+def _norm(s: str) -> str:
+    return re.sub(r"\W+", " ", (s or "").lower()).strip()
+
+
+# ---------------------------------------------------------------- settings
+def configure(con, token: str, chat_id: str):
+    set_setting(con, "audit_tg_token", encrypt(token.strip()))
+    set_setting(con, "audit_tg_chat", str(chat_id).strip())
+
+
+def credentials(con):
+    return decrypt(get_setting(con, "audit_tg_token", "")), get_setting(con, "audit_tg_chat", "")
+
+
+def configured(con) -> bool:
+    t, c = credentials(con)
+    return bool(t and c)
+
+
+# ---------------------------------------------------------------- telegram
+def send(token: str, chat_id: str, text: str, session=requests):
+    """Plain text, split below Telegram's 4096 limit on line boundaries."""
+    chunks, cur = [], ""
+    for line in text.split("\n"):
+        if len(cur) + len(line) + 1 > 3800 and cur:
+            chunks.append(cur)
+            cur = ""
+        cur += line + "\n"
+    if cur.strip():
+        chunks.append(cur)
+    for ch in chunks:
+        r = session.post(f"{TG_API}/bot{token}/sendMessage", json={"chat_id": chat_id, "text": ch.rstrip(), "disable_web_page_preview": True}, timeout=30)
+        d = r.json()
+        if not d.get("ok"):
+            raise RuntimeError(f"Telegram: {d.get('description')}")
+
+
+# ---------------------------------------------------------------- payments
+def tx_findings(con, day: str) -> list[str]:
+    rows = con.execute(
+        "SELECT t.*, a.name an, c.name cn, COALESCE(c.exclude,0) cex FROM transactions t JOIN accounts a ON a.id=t.account_id "
+        "LEFT JOIN categories c ON c.id=t.category_id WHERE t.deleted_at IS NULL AND substr(t.occurred_at,1,10)=? ORDER BY t.occurred_at", (day,)).fetchall()
+    out = []
+    # 1) duplicates: same account, kind, amount, payee and text (today or in the previous two days)
+    since = (datetime.fromisoformat(day) - timedelta(days=2)).strftime("%Y-%m-%d")
+    seen = defaultdict(list)
+    for t in con.execute(
+            "SELECT id, account_id, kind, amount, occurred_at, counterparty, description FROM transactions WHERE deleted_at IS NULL "
+            "AND kind='expense' AND substr(occurred_at,1,10) BETWEEN ? AND ? AND amount>=5000", (since, day)):
+        if "еквайринг" in (t["counterparty"] or "").lower():
+            continue
+        seen[(t["account_id"], t["kind"], t["amount"], _norm(t["counterparty"]), _norm(t["description"])[:40])].append(t)
+    names = {r["id"]: r["name"] for r in con.execute("SELECT id,name FROM accounts")}
+    for k, lst in seen.items():
+        if len(lst) >= 2 and any(x["occurred_at"][:10] == day for x in lst):
+            when = " і ".join(x["occurred_at"][5:16].replace("T", " ") for x in lst[:3])
+            out.append(f"🔁 Дубль ×{len(lst)}: {when} · {names.get(k[0], '?')} · {uah(k[2])} · «{(lst[0]['description'] or lst[0]['counterparty'] or '—')[:50]}»")
+    for t in rows:
+        if t["kind"] == "transfer" or t["cex"]:
+            continue
+        if t["kind"] == "income" and (t["source"] == "alteg" or "еквайринг" in (t["counterparty"] or "").lower()):
+            continue                                              # daily takings are checked by Alteg itself
+        time = t["occurred_at"][11:16]
+        what = (t["description"] or "").strip() or (t["counterparty"] or "").strip()
+        sign = "−" if t["kind"] == "expense" else "+"
+        # 2) no category / no purpose
+        if t["category_id"] is None:
+            out.append(f"❓ Без категорії: {time} · {t['an']} · {sign}{uah(t['amount'])} · «{what[:60] or '—'}»")
+            continue
+        if len((t["description"] or "").strip()) < 4 and not (t["counterparty"] or "").strip() and t["amount"] >= 10_000:
+            out.append(f"❓ Без призначення: {time} · {t['an']} · {sign}{uah(t['amount'])} · {t['cn']}")
+            continue
+        if t["cn"] == "Інші витрати" and len((t["description"] or "").strip()) < 10 and t["amount"] >= 50_000:
+            out.append(f"❓ Нечітке призначення: {time} · {t['an']} · −{uah(t['amount'])} · «{what[:40] or '—'}»")
+            continue
+        # 3) unusual: only for expenses from 3 000 грн, not for payroll/taxes/draws
+        if t["kind"] != "expense" or t["amount"] < BIG or t["cn"] in SKIP_CATEGORIES:
+            continue
+        cp = (t["counterparty"] or "").strip()
+        if cp and not con.execute("SELECT 1 FROM transactions WHERE deleted_at IS NULL AND counterparty=? AND substr(occurred_at,1,10)<? LIMIT 1", (cp, day)).fetchone():
+            out.append(f"🆕 Новий отримувач: {time} · {t['an']} · −{uah(t['amount'])} · {cp[:35]} · {t['cn']}")
+            continue
+        prev = [r["amount"] for r in con.execute(
+            "SELECT amount FROM transactions WHERE deleted_at IS NULL AND kind='expense' AND category_id=? AND substr(occurred_at,1,10)<?", (t["category_id"], day))]
+        if len(prev) >= 5 and t["amount"] > 3 * max(prev):
+            out.append(f"📈 Незвично велика сума: {time} · {t['an']} · −{uah(t['amount'])} · {t['cn']} (раніше макс. {uah(max(prev))})")
+    return out
+
+
+# ---------------------------------------------------------------- procedure costs (Alteg write-offs)
+def _login(client):
+    if not client.user_token:
+        client.login()
+
+
+def fetch_storage(client, start: str, end: str) -> list[dict]:
+    _login(client)
+    out, page = [], 1
+    while True:
+        d = client._call(client.s.get, f"{alteg.API}/storages/transactions/{config.ALTEG_LOCATION}", headers=client._h(), timeout=60,
+                         params={"start_date": start, "end_date": end, "count": 200, "page": page}).json()
+        if not d.get("success"):
+            raise alteg.AltegError(f"Alteg (склад): {d.get('meta', {}).get('message')}")
+        rows = d.get("data") or []
+        out += [t for t in rows if t.get("type_id") in (2, 4)]
+        if len(rows) < 200 or page > 300:
+            return out
+        page += 1
+
+
+def fetch_records(client, day: str) -> dict:
+    _login(client)
+    def slim(r):
+        st = r.get("staff") or {}
+        return {"id": r.get("id"), "date": r.get("date") or "", "deleted": r.get("deleted"), "staff": st.get("name") or "",
+                "sv": {x.get("id"): (x.get("title") or "", x.get("first_cost") or x.get("cost_to_pay") or 0) for x in r.get("services") or []}}
+    rows = alteg._paged(client, f"/records/{config.ALTEG_LOCATION}", slim=slim, start_date=day, end_date=day)
+    return {r["id"]: r for r in rows if not r["deleted"] and r["date"][:10] == day}
+
+
+def _store(con, rows: list[dict]):
+    """Remember each write-off row (type 2) so the baseline grows by itself."""
+    with lock():
+        for t in rows:
+            if t.get("type_id") != 2:
+                continue
+            sv = t.get("service") or {}
+            con.execute("INSERT OR REPLACE INTO audit_cost(row_id,day,record_id,service_id,service,good,cost) VALUES(?,?,?,?,?,?,?)",
+                        (t["id"], (t.get("create_date") or "")[:10], t.get("record_id") or 0, sv.get("id") or 0, sv.get("title") or "?",
+                         (t.get("good") or {}).get("title") or "?", float(t.get("cost") or 0)))
+        con.commit()
+
+
+def _ensure_history(con, day: str, client):
+    """First run: pull the last weeks of write-offs once so the baseline exists from day one."""
+    have = con.execute("SELECT COUNT(DISTINCT day) n FROM audit_cost WHERE day<?", (day,)).fetchone()["n"]
+    if have >= 14 or get_setting(con, "audit_backfill") == "done":
+        return
+    end = datetime.fromisoformat(day) - timedelta(days=1)
+    cur = end - timedelta(days=HISTORY_DAYS - 1)
+    while cur <= end:
+        chunk_end = min(cur + timedelta(days=4), end)
+        _store(con, fetch_storage(client, cur.strftime("%Y-%m-%d"), chunk_end.strftime("%Y-%m-%d")))
+        cur = chunk_end + timedelta(days=1)
+    set_setting(con, "audit_backfill", "done")
+
+
+def cost_findings(con, day: str, client) -> list[str]:
+    _ensure_history(con, day, client)
+    today = fetch_storage(client, day, day)
+    _store(con, today)
+    recs = fetch_records(client, day)
+    lo = (datetime.fromisoformat(day) - timedelta(days=HISTORY_DAYS)).strftime("%Y-%m-%d")
+    per_proc = defaultdict(lambda: defaultdict(float))          # service -> record -> total cost (history)
+    per_good = defaultdict(list)
+    for r in con.execute("SELECT record_id, service, good, cost FROM audit_cost WHERE day>=? AND day<?", (lo, day)):
+        per_proc[r["service"]][r["record_id"]] += r["cost"]
+        per_good[r["good"]].append(r["cost"])
+    tot, top = defaultdict(float), {}
+    for t in today:
+        if t.get("type_id") != 2:
+            continue
+        key = (t.get("record_id"), (t.get("service") or {}).get("id"), (t.get("service") or {}).get("title") or "?")
+        c = float(t.get("cost") or 0)
+        tot[key] += c
+        g = (t.get("good") or {}).get("title") or "?"
+        if key not in top or c > top[key][1]:
+            top[key] = (g, c)
+    out = []
+    for key, c in sorted(tot.items(), key=lambda x: -x[1]):
+        rid, sid, title = key
+        rec = recs.get(rid) or {}
+        price = float((rec.get("sv", {}).get(sid) or ("", 0))[1] or 0)
+        hist = list(per_proc.get(title, {}).values())
+        m = statistics.median(hist) if len(hist) >= MIN_SERVICE_SAMPLES else None
+        g, gc = top[key]
+        gh = per_good.get(g, [])
+        gm = statistics.median(gh) if len(gh) >= MIN_GOOD_SAMPLES else None
+        if "корпоратив" in title.lower() and c < 1500:               # sold at cost by design
+            continue
+        reasons = []
+        if m is not None and c >= 150 and c >= max(3 * m, m + 250):
+            reasons.append(f"звично ≈{money(m)}")
+        elif m is None and c >= 500 and price and c / price >= 0.5:
+            reasons.append("нова послуга, собівартість ≥50% ціни")
+        if price and c >= 300 and c / price >= 0.7 and not reasons:
+            reasons.append("собівартість майже дорівнює ціні")
+        if gm is not None and gc >= 500 and gc >= 5 * gm:
+            reasons.append(f"позиція у {round(gc / max(gm, 0.01))}× більша за звичну")
+        if not reasons:
+            continue
+        when = (rec.get("date") or "")[11:16] or "—"
+        out.append(f"🔴 Собівартість: {day[8:10]}.{day[5:7]} {when} · {rec.get('staff') or '—'} · {title[:45]} · {money(c)}"
+                   + (f" при ціні {money(price)}" if price else "") + f" ({'; '.join(reasons)}) · {g[:35]} {money(gc)}")
+    for t in today:                                             # manual write-offs of goods without a reason
+        if t.get("type_id") == 4 and float(t.get("cost") or 0) >= 300 and not (t.get("comment") or "").strip():
+            out.append(f"📦 Списання товару без пояснення: {(t.get('create_date') or '')[11:16]} · {(t.get('good') or {}).get('title', '?')[:40]} · "
+                       f"{abs(float(t.get('amount') or 0)):g} шт · {money(t.get('cost') or 0)}")
+    return out
+
+
+# ---------------------------------------------------------------- run
+def build(con, day: str, client=None) -> str:
+    lines, warn = tx_findings(con, day), []
+    try:
+        lines += cost_findings(con, day, client or alteg.AltegClient())
+    except Exception as e:                                       # payments are still reported when Alteg is down
+        log.exception("audit: cost check failed")
+        warn.append(f"⚠️ Собівартості не перевірено: {str(e)[:80]}")
+    d = f"{day[8:10]}.{day[5:7]}.{day[:4]}"
+    if not lines and not warn:
+        return CLEAN
+    body = lines[:MAX_LINES] + ([f"…і ще {len(lines) - MAX_LINES}"] if len(lines) > MAX_LINES else []) + warn
+    return f"🔎 Аудит {d}: зауважень {len(lines)}\n" + "\n".join(body)
+
+
+def run_scheduled(con, now: datetime | None = None) -> bool:
+    """Called by the scheduler from 20:30. Marks the day done only after a successful send; gives up after 3 failures."""
+    now = now or datetime.now(config.KYIV)
+    day = now.strftime("%Y-%m-%d")
+    token, chat = credentials(con)
+    tries = int(get_setting(con, f"audit_tries_{day}", "0") or 0)
+    if tries >= 3:
+        set_setting(con, "audit_day", day)
+        return False
+    set_setting(con, f"audit_tries_{day}", str(tries + 1))
+    try:
+        from . import sync
+        if sync.in_work_window(now):
+            sync.sync_all(con)                                   # fresh bank / Alteg data before looking
+    except Exception:
+        log.exception("audit: pre-sync failed")
+    text = build(con, day)
+    send(token, chat, text)
+    set_setting(con, "audit_day", day)
+    return True

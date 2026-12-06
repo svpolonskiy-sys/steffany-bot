@@ -1392,3 +1392,86 @@ def test_transactions_page_has_custom_period_button(client):
     assert 'id="cr_btn"' in page and "Свій період" in page and 'id="cr_from"' in page
     custom = client.get("/transactions?date_from=2026-10-12&date_to=2026-11-05").text
     assert 'class="on"' in custom and "12.10.26 – 05.11.26" in custom                      # a range that is not a preset is shown on the button
+
+
+# ---------- evening audit -> Telegram (20:30) ----------
+def _audit_quiet(monkeypatch):
+    from app import audit_bot
+    monkeypatch.setattr(audit_bot, "fetch_storage", lambda cl, s, e: [])
+    monkeypatch.setattr(audit_bot, "fetch_records", lambda cl, d: {})
+    set_s = main.set_setting
+    set_s(main.con, "audit_backfill", "done")
+    return audit_bot
+
+
+def test_audit_flags_duplicates_missing_category_and_new_payee(client, monkeypatch):
+    ab = _audit_quiet(monkeypatch)
+    c0, till = main.con, accid("Каса салон")
+    mat = c0.execute("SELECT id FROM categories WHERE kind='expense' AND name='Матеріал в роботу'").fetchone()["id"]
+    for t in ("10:00:00", "10:05:00"):
+        main.insert_tx(c0, account_id=till, kind="expense", amount=320000, occurred_at=f"2026-12-05T{t}", description="закупівля фарби", category_id=mat)
+    main.insert_tx(c0, account_id=till, kind="expense", amount=45000, occurred_at="2026-12-05T12:10:00", description="щось купили")      # no category
+    main.insert_tx(c0, account_id=till, kind="expense", amount=500000, occurred_at="2026-12-05T13:00:00", description="нова компанія", counterparty="ТОВ Невідомий", category_id=mat)
+    c0.commit()
+    text = ab.build(c0, "2026-12-05", client=object())
+    assert "🔁 Дубль ×2" in text and "❓ Без категорії" in text and "🆕 Новий отримувач" in text and "ТОВ Невідомий" in text
+    assert text.startswith("🔎 Аудит 05.12.2026: зауважень")
+
+
+def test_audit_clean_day_says_no_remarks(client, monkeypatch):
+    ab = _audit_quiet(monkeypatch)
+    c0, till = main.con, accid("Каса салон")
+    mat = c0.execute("SELECT id FROM categories WHERE kind='expense' AND name='Матеріал в роботу'").fetchone()["id"]
+    main.insert_tx(c0, account_id=till, kind="expense", amount=120000, occurred_at="2026-12-05T11:00:00", description="матеріали для майстрів", category_id=mat)
+    c0.commit()
+    assert ab.build(c0, "2026-12-05", client=object()) == "сьогодні без зауважень"
+
+
+def test_audit_flags_abnormal_procedure_cost(client, monkeypatch):
+    ab = _audit_quiet(monkeypatch)
+    c0 = main.con
+    for i in range(8):                                                       # history: this service normally costs ≈470
+        c0.execute("INSERT INTO audit_cost(row_id,day,record_id,service_id,service,good,cost) VALUES(?,?,?,?,?,?,?)",
+                   (100 + i, f"2026-11-{10 + i}", 500 + i, 7, "Фарбування мелір", "шампунь", 470 + i))
+    c0.commit()
+    row = {"id": 900, "type_id": 2, "create_date": "2026-12-05T14:30:00+0400", "record_id": 77, "cost": 13500, "amount": -1,
+           "service": {"id": 7, "title": "Фарбування мелір"}, "good": {"title": "шампунь матрікс 1л"}}
+    monkeypatch.setattr(ab, "fetch_storage", lambda cl, s, e: [row])
+    monkeypatch.setattr(ab, "fetch_records", lambda cl, d: {77: {"id": 77, "date": "2026-12-05T14:30:00", "staff": "Овечкіна Ольга", "sv": {7: ("Фарбування мелір", 1950)}}})
+    text = ab.build(c0, "2026-12-05", client=object())
+    assert "🔴 Собівартість: 05.12 14:30 · Овечкіна Ольга · Фарбування мелір · 13 500 ₴ при ціні 1 950 ₴" in text and "шампунь матрікс" in text
+
+
+def test_audit_scheduled_send_marks_day_and_token_is_encrypted(client, monkeypatch):
+    from app import sync
+    ab = _audit_quiet(monkeypatch)
+    c0 = main.con
+    assert not ab.configured(c0)
+    ab.configure(c0, "123:SECRET", "555")
+    assert ab.configured(c0) and "SECRET" not in main.get_setting(c0, "audit_tg_token")           # stored encrypted
+    sent = []
+    monkeypatch.setattr(ab, "send", lambda t, c, text, session=None: sent.append((t, c, text)))
+    monkeypatch.setattr(sync, "sync_all", lambda con: None)
+    when = datetime(2026, 12, 5, 20, 31, tzinfo=config.KYIV)
+    assert ab.run_scheduled(c0, when) is True
+    assert sent == [("123:SECRET", "555", "сьогодні без зауважень")] and main.get_setting(c0, "audit_day") == "2026-12-05"
+
+
+def test_audit_telegram_send_splits_long_text():
+    from app import audit_bot as ab
+    calls = []
+
+    class S:
+        def post(self, url, json=None, timeout=0):
+            calls.append(json["text"])
+            return type("R", (), {"json": lambda self: {"ok": True}})()
+    ab.send("t", "1", "\n".join(f"рядок {i} " + "x" * 80 for i in range(120)), session=S())
+    assert len(calls) >= 3 and all(len(x) <= 4096 for x in calls)
+
+
+def test_audit_zero_cost_write_offs_do_not_break_the_check(client, monkeypatch):
+    ab = _audit_quiet(monkeypatch)
+    row = {"id": 901, "type_id": 2, "create_date": "2026-12-05T14:30:00+0400", "record_id": 78, "cost": 0, "amount": -1,
+           "service": {"id": 8, "title": "Пахви (жіночі)"}, "good": {"title": "серветка"}}
+    monkeypatch.setattr(ab, "fetch_storage", lambda cl, s, e: [row])
+    assert ab.build(main.con, "2026-12-05", client=object()) == "сьогодні без зауважень"
