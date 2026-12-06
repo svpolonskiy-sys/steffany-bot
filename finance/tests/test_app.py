@@ -1521,3 +1521,25 @@ def test_audit_forward_button(client, monkeypatch):
     fwd = [j for m, j in calls if m == "sendMessage" and j["chat_id"] == "-100777"]
     assert len(fwd) == 1 and "Дубль ×2: тест" in fwd[0]["text"]
     assert main.get_setting(c0, "audit_tg_offset") == "4"
+
+    ab.send_item(c0, "123:SECRET", "555", "2026-12-05", "Інша тестова знахідка", session=S())
+    updates[:] = [
+        {"update_id": update_id, "callback_query": {"id": query_id, "from": {"id": 555},
+                                                   "data": data, "message": {"chat": {"id": 555}, "message_id": 6}}}
+        for update_id, query_id, data in [
+            (4, "done", "fwd:done"),
+            (5, "bad", "fwd:invalid"),
+            (6, "overflow", "fwd:9223372036854775808"),
+            (7, "old", "fwd:1"),
+            (8, "next", "fwd:2"),
+        ]
+    ]
+    assert ab.poll_buttons(c0, session=S()) == 1
+    fwd = [j for m, j in calls if m == "sendMessage" and j["chat_id"] == "-100777"]
+    assert len(fwd) == 2
+    assert "Інша тестова знахідка" in fwd[-1]["text"]
+    answers = {j["callback_query_id"]: j["text"] for m, j in calls if m == "answerCallbackQuery"}
+    assert answers["done"] == answers["old"] == "Вже переслано"
+    assert answers["bad"] == answers["overflow"] == "Повідомлення не знайдено"
+    assert answers["next"] == "Переслано ✅"
+    assert main.get_setting(c0, "audit_tg_offset") == "9"

@@ -380,7 +380,18 @@ def poll_buttons(con, session=requests) -> int:
         cb = u.get("callback_query")
         if not cb or str(cb["from"]["id"]) != str(owner) or not str(cb.get("data", "")).startswith("fwd:"):
             continue
-        row = con.execute("SELECT * FROM audit_msg WHERE id=?", (int(cb["data"][4:] or 0),)).fetchone()
+        suffix = cb["data"][4:]
+        if suffix == "done":
+            _api(token, "answerCallbackQuery", session, callback_query_id=cb["id"], text="Вже переслано")
+            continue
+        if not (suffix.isascii() and suffix.isdecimal() and len(suffix) <= 19):
+            _api(token, "answerCallbackQuery", session, callback_query_id=cb["id"], text="Повідомлення не знайдено")
+            continue
+        message_id = int(suffix)
+        if not 0 < message_id <= 2**63 - 1:
+            _api(token, "answerCallbackQuery", session, callback_query_id=cb["id"], text="Повідомлення не знайдено")
+            continue
+        row = con.execute("SELECT * FROM audit_msg WHERE id=?", (message_id,)).fetchone()
         target = get_setting(con, "audit_fwd_chat", "")
         if not row:
             note = "Повідомлення не знайдено"
