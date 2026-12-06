@@ -1494,3 +1494,30 @@ def test_audit_stays_silent_about_explained_cases(client, monkeypatch):
     main.insert_tx(c0, account_id=till, kind="expense", amount=90000, occurred_at="2026-12-05T23:30:00", description="щось", category_id=mat)
     c0.commit()
     assert "🌙 Нічна касова витрата" in ab.build(c0, "2026-12-05", client=object())
+
+
+def test_audit_forward_button(client, monkeypatch):
+    """Each finding is sent with «Переслати»; a click forwards the text to the administrators' chat (only from the owner)."""
+    ab = _audit_quiet(monkeypatch)
+    c0 = main.con
+    ab.configure(c0, "123:SECRET", "555")
+    calls = []
+    updates = []
+
+    class S:
+        def post(self, url, json=None, timeout=0):
+            m = url.rsplit("/", 1)[1]
+            calls.append((m, json))
+            res = updates if m == "getUpdates" else {}
+            return type("R", (), {"json": lambda self: {"ok": True, "result": res if m == "getUpdates" else None}})()
+    ab.send_item(c0, "123:SECRET", "555", "2026-12-05", "🔁 Дубль ×2: тест", session=S())
+    sm = calls[-1][1]
+    assert sm["reply_markup"]["inline_keyboard"][0][0]["callback_data"] == "fwd:1"
+    updates[:] = [{"update_id": 1, "my_chat_member": {"chat": {"id": -100777, "type": "supergroup", "title": "Адміни"}, "from": {"id": 555},
+                                                       "new_chat_member": {"status": "member"}}},
+                  {"update_id": 2, "callback_query": {"id": "q", "from": {"id": 999}, "data": "fwd:1", "message": {"chat": {"id": 555}, "message_id": 5}}},
+                  {"update_id": 3, "callback_query": {"id": "q2", "from": {"id": 555}, "data": "fwd:1", "message": {"chat": {"id": 555}, "message_id": 5}}}]
+    assert ab.poll_buttons(c0, session=S()) == 1
+    fwd = [j for m, j in calls if m == "sendMessage" and j["chat_id"] == "-100777"]
+    assert len(fwd) == 1 and "Дубль ×2: тест" in fwd[0]["text"]
+    assert main.get_setting(c0, "audit_tg_offset") == "4"

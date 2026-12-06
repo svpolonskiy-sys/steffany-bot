@@ -297,13 +297,18 @@ def cost_findings(con, day: str, client) -> list[str]:
 
 
 # ---------------------------------------------------------------- run
-def build(con, day: str, client=None) -> str:
+def findings(con, day: str, client=None) -> tuple[list[str], list[str]]:
     lines, warn = tx_findings(con, day), []
     try:
         lines += cost_findings(con, day, client or alteg.AltegClient())
     except Exception as e:                                       # payments are still reported when Alteg is down
         log.exception("audit: cost check failed")
         warn.append(f"⚠️ Собівартості не перевірено: {str(e)[:80]}")
+    return lines, warn
+
+
+def build(con, day: str, client=None) -> str:
+    lines, warn = findings(con, day, client)
     d = f"{day[8:10]}.{day[5:7]}.{day[:4]}"
     if not lines and not warn:
         return CLEAN
@@ -327,7 +332,75 @@ def run_scheduled(con, now: datetime | None = None) -> bool:
             sync.sync_all(con)                                   # fresh bank / Alteg data before looking
     except Exception:
         log.exception("audit: pre-sync failed")
-    text = build(con, day)
-    send(token, chat, text)
+    lines, warn = findings(con, day)
+    if not lines and not warn:
+        send(token, chat, CLEAN)
+    else:
+        d = f"{day[8:10]}.{day[5:7]}.{day[:4]}"
+        send(token, chat, f"🔎 Аудит {d}: зауважень {len(lines)}")
+        for ln in lines[:MAX_LINES] + warn:
+            send_item(con, token, chat, day, ln)
+        if len(lines) > MAX_LINES:
+            send(token, chat, f"…і ще {len(lines) - MAX_LINES}")
     set_setting(con, "audit_day", day)
     return True
+
+
+# ---------------------------------------------------------------- «Переслати» button -> administrators' chat
+def _api(token: str, method: str, session=requests, **payload) -> dict:
+    return session.post(f"{TG_API}/bot{token}/{method}", json=payload, timeout=30).json()
+
+
+def send_item(con, token, chat, day, text, session=requests):
+    """One suspicious case = one message with an inline «Переслати» button."""
+    with lock():
+        mid = con.execute("INSERT INTO audit_msg(day,text) VALUES(?,?)", (day, text)).lastrowid
+        con.commit()
+    d = _api(token, "sendMessage", session, chat_id=chat, text=text[:4000], disable_web_page_preview=True,
+             reply_markup={"inline_keyboard": [[{"text": "↪️ Переслати", "callback_data": f"fwd:{mid}"}]]})
+    if not d.get("ok"):
+        raise RuntimeError(f"Telegram: {d.get('description')}")
+
+
+def poll_buttons(con, session=requests) -> int:
+    """Called by the scheduler every minute: handles «Переслати» clicks and detects the administrators' chat when the owner adds the bot to it."""
+    token, owner = credentials(con)
+    if not token:
+        return 0
+    off = int(get_setting(con, "audit_tg_offset", "0") or 0)
+    d = _api(token, "getUpdates", session, offset=off, timeout=0, allowed_updates=["callback_query", "my_chat_member"])
+    n = 0
+    for u in d.get("result") or []:
+        off = max(off, u["update_id"] + 1)
+        mc = u.get("my_chat_member")
+        if mc and mc["chat"].get("type") in ("group", "supergroup") and mc["new_chat_member"].get("status") in ("member", "administrator") \
+                and str(mc["from"]["id"]) == str(owner):
+            set_setting(con, "audit_fwd_chat", str(mc["chat"]["id"]))
+            _api(token, "sendMessage", session, chat_id=owner, text=f"✅ Чат адміністраторів «{mc['chat'].get('title', '')}» підключено: кнопка «Переслати» працює.")
+        cb = u.get("callback_query")
+        if not cb or str(cb["from"]["id"]) != str(owner) or not str(cb.get("data", "")).startswith("fwd:"):
+            continue
+        row = con.execute("SELECT * FROM audit_msg WHERE id=?", (int(cb["data"][4:] or 0),)).fetchone()
+        target = get_setting(con, "audit_fwd_chat", "")
+        if not row:
+            note = "Повідомлення не знайдено"
+        elif not target:
+            note = "Чат адміністраторів не підключено: додайте бота в чат"
+        elif row["fwd_at"]:
+            note = "Вже переслано"
+        else:
+            r = _api(token, "sendMessage", session, chat_id=target, text=f"🔎 З вечірнього аудиту {row['day'][8:10]}.{row['day'][5:7]}:\n{row['text']}")
+            if r.get("ok"):
+                with lock():
+                    con.execute("UPDATE audit_msg SET fwd_at=? WHERE id=?", (now_local(), row["id"]))
+                    con.commit()
+                note = "Переслано ✅"
+                m = cb.get("message") or {}
+                _api(token, "editMessageReplyMarkup", session, chat_id=m.get("chat", {}).get("id"), message_id=m.get("message_id"),
+                     reply_markup={"inline_keyboard": [[{"text": "✅ Переслано", "callback_data": "fwd:done"}]]})
+                n += 1
+            else:
+                note = "Не вдалося переслати: " + str(r.get("description"))[:80]
+        _api(token, "answerCallbackQuery", session, callback_query_id=cb["id"], text=note)
+    set_setting(con, "audit_tg_offset", str(off))
+    return n

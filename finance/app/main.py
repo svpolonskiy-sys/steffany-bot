@@ -86,6 +86,8 @@ async def scheduler():
                 control.run(c)
             if (now_k.hour, now_k.minute) >= (20, 30) and now_k.hour < 23 and get_setting(c, "audit_day") != now_k.date().isoformat() and audit_bot.configured(c):
                 await asyncio.to_thread(audit_bot.run_scheduled, c)         # the evening audit -> Telegram, 20:30 Kyiv
+            if audit_bot.configured(c):
+                await asyncio.to_thread(audit_bot.poll_buttons, c)          # «Переслати» clicks in the bot
         except Exception:
             log.exception("scheduler error")
 
