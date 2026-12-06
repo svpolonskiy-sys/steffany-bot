@@ -5,6 +5,7 @@ duplicated payments, unusual payments (new payee, amount far above the category'
 purpose, and procedures whose material cost (write-offs in Alteg) is abnormally high. A clean day gives one line.
 
 The bot token and chat id live in `settings` (token encrypted), so nothing secret is in code or git."""
+import difflib
 import logging
 import re
 import statistics
@@ -14,7 +15,7 @@ from datetime import datetime, timedelta
 import requests
 
 from . import alteg, config
-from .db import get_setting, lock, set_setting
+from .db import account_balances, get_setting, lock, now_local, set_setting
 from .security import decrypt, encrypt
 
 log = logging.getLogger("audit")
@@ -74,6 +75,31 @@ def send(token: str, chat_id: str, text: str, session=requests):
 
 
 # ---------------------------------------------------------------- payments
+# ---------------------------------------------------------------- self-investigation: explain a case before reporting it
+def _notes(con, tx_id) -> str:
+    return " ".join((r["note"] or "") for r in con.execute("SELECT note FROM audit WHERE tx_id=?", (tx_id,)))
+
+
+def _split_part(con, ids) -> bool:
+    """A payment that was split in two («Розділено на … / Частина платежу №…») is not a duplicate."""
+    return any(re.search(r"Частина платежу|Розділено", _notes(con, i)) for i in ids)
+
+
+def _known_payee(con, cp: str, category_id, day: str) -> bool:
+    """A payee with a new spelling is not new when the same name already appears in this category's history."""
+    if any(k in _norm(cp) for k in KNOWN_PAYEES):
+        return True
+    words = [w for w in _norm(cp).split() if len(w) >= 5]
+    if not words:
+        return False
+    hist = " ".join(_norm((r["counterparty"] or "") + " " + (r["description"] or "")) for r in con.execute(
+        "SELECT counterparty, description FROM transactions WHERE deleted_at IS NULL AND category_id=? AND substr(occurred_at,1,10)<? ORDER BY id DESC LIMIT 400", (category_id, day))).split()
+    return any(difflib.SequenceMatcher(None, w, h).ratio() >= 0.8 for w in words for h in set(hist) if len(h) >= 5)
+
+
+KNOWN_PAYEES = ("алтедж", "alteg")        # the salon CRM supplier: its payments are expected
+EXPECT = (("орендн", "Оренда"), ("комунальн", "Комунальні"), ("єдиний податок", "Податки"), ("єсв", "Податки"), ("пдфо", "Податки"), ("військовий збір", "Податки"))
+
 def tx_findings(con, day: str) -> list[str]:
     rows = con.execute(
         "SELECT t.*, a.name an, c.name cn, COALESCE(c.exclude,0) cex FROM transactions t JOIN accounts a ON a.id=t.account_id "
@@ -91,6 +117,8 @@ def tx_findings(con, day: str) -> list[str]:
     names = {r["id"]: r["name"] for r in con.execute("SELECT id,name FROM accounts")}
     for k, lst in seen.items():
         if len(lst) >= 2 and any(x["occurred_at"][:10] == day for x in lst):
+            if _split_part(con, [x["id"] for x in lst]):             # explained: one payment split into parts
+                continue
             when = " і ".join(x["occurred_at"][5:16].replace("T", " ") for x in lst[:3])
             out.append(f"🔁 Дубль ×{len(lst)}: {when} · {names.get(k[0], '?')} · {uah(k[2])} · «{(lst[0]['description'] or lst[0]['counterparty'] or '—')[:50]}»")
     for t in rows:
@@ -111,17 +139,48 @@ def tx_findings(con, day: str) -> list[str]:
         if t["cn"] == "Інші витрати" and len((t["description"] or "").strip()) < 10 and t["amount"] >= 50_000:
             out.append(f"❓ Нечітке призначення: {time} · {t['an']} · −{uah(t['amount'])} · «{what[:40] or '—'}»")
             continue
+        # 2b) illogical: category contradicts the purpose text
+        low = ((t["description"] or "") + " " + (t["counterparty"] or "")).lower()
+        if t["kind"] == "expense" and t["amount"] >= 100_000:
+            for word, cat in EXPECT:
+                if word in low and t["cn"] != cat:
+                    out.append(f"🤔 Категорія не збігається з призначенням: {time} · {t['an']} · −{uah(t['amount'])} · {t['cn']} замість «{cat}» · «{what[:50]}»")
+                    break
+        # 2c) night cash expense entered by hand
+        if t["kind"] == "expense" and t["amount"] >= 50_000 and t["source"] == "manual" and t["an"] and not (7 <= int(time[:2]) < 22) \
+                and con.execute("SELECT kind FROM accounts WHERE id=?", (t["account_id"],)).fetchone()["kind"] == "cash":
+            out.append(f"🌙 Нічна касова витрата: {time} · {t['an']} · −{uah(t['amount'])} · «{what[:50] or '—'}»")
         # 3) unusual: only for expenses from 3 000 грн, not for payroll/taxes/draws
         if t["kind"] != "expense" or t["amount"] < BIG or t["cn"] in SKIP_CATEGORIES:
             continue
         cp = (t["counterparty"] or "").strip()
         if cp and not con.execute("SELECT 1 FROM transactions WHERE deleted_at IS NULL AND counterparty=? AND substr(occurred_at,1,10)<? LIMIT 1", (cp, day)).fetchone():
+            if _known_payee(con, cp, t["category_id"], day):              # explained: same payee, different spelling
+                continue
             out.append(f"🆕 Новий отримувач: {time} · {t['an']} · −{uah(t['amount'])} · {cp[:35]} · {t['cn']}")
             continue
         prev = [r["amount"] for r in con.execute(
             "SELECT amount FROM transactions WHERE deleted_at IS NULL AND kind='expense' AND category_id=? AND substr(occurred_at,1,10)<?", (t["category_id"], day))]
         if len(prev) >= 5 and t["amount"] > 3 * max(prev):
             out.append(f"📈 Незвично велика сума: {time} · {t['an']} · −{uah(t['amount'])} · {t['cn']} (раніше макс. {uah(max(prev))})")
+    out += _logic_findings(con, day, names)
+    return out
+
+
+def _logic_findings(con, day: str, names: dict) -> list[str]:
+    """Illogical records: future dates, transfers to the same account, negative balances on non-credit accounts."""
+    out = []
+    end = (datetime.fromisoformat(day) + timedelta(days=1)).strftime("%Y-%m-%d")
+    for t in con.execute("SELECT * FROM transactions WHERE deleted_at IS NULL AND created_at>=? AND substr(created_at,1,10)<? AND substr(occurred_at,1,10)>?",
+                         (day, end, day)):
+        out.append(f"🕒 Операція з майбутньою датою {t['occurred_at'][:10]}: {names.get(t['account_id'], '?')} · {uah(t['amount'])} · «{(t['description'] or t['counterparty'] or '—')[:40]}»")
+    for t in con.execute("SELECT * FROM transactions WHERE deleted_at IS NULL AND kind='transfer' AND substr(occurred_at,1,10)=? "
+                         "AND (to_account_id IS NULL OR to_account_id=account_id)", (day,)):
+        out.append(f"🔀 Некоректний переказ: {t['occurred_at'][11:16]} · {names.get(t['account_id'], '?')} · {uah(t['amount'])} (без/той самий рахунок призначення)")
+    bal = account_balances(con)
+    for a in con.execute("SELECT id, name, kind FROM accounts WHERE active=1 AND kind!='credit'"):
+        if bal.get(a["id"], 0) < 0:
+            out.append(f"➖ Від'ємний залишок: {a['name']} · {uah(bal[a['id']])}")
     return out
 
 

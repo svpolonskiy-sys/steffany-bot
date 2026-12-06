@@ -1401,6 +1401,8 @@ def _audit_quiet(monkeypatch):
     monkeypatch.setattr(audit_bot, "fetch_records", lambda cl, d: {})
     set_s = main.set_setting
     set_s(main.con, "audit_backfill", "done")
+    main.con.execute("UPDATE accounts SET opening_balance=100000000")      # no negative balances in the fixtures
+    main.con.commit()
     return audit_bot
 
 
@@ -1475,3 +1477,20 @@ def test_audit_zero_cost_write_offs_do_not_break_the_check(client, monkeypatch):
            "service": {"id": 8, "title": "Пахви (жіночі)"}, "good": {"title": "серветка"}}
     monkeypatch.setattr(ab, "fetch_storage", lambda cl, s, e: [row])
     assert ab.build(main.con, "2026-12-05", client=object()) == "сьогодні без зауважень"
+
+
+def test_audit_stays_silent_about_explained_cases(client, monkeypatch):
+    """A split payment and a known payee written differently are investigated and not reported; real oddities still are."""
+    ab = _audit_quiet(monkeypatch)
+    c0, till = main.con, accid("Каса салон")
+    mat = c0.execute("SELECT id FROM categories WHERE kind='expense' AND name='Матеріал в роботу'").fetchone()["id"]
+    ids = [main.insert_tx(c0, account_id=till, kind="expense", amount=320000, occurred_at=f"2026-12-05T10:0{i}:00", description="закупівля фарби", category_id=mat) for i in (0, 5)]
+    for i in ids:
+        c0.execute("INSERT INTO audit(tx_id,action,at,note) VALUES(?,?,?,?)", (i, "edit", "2026-12-05T10:10:00", "Розділено на 2 частини"))
+    main.insert_tx(c0, account_id=till, kind="expense", amount=500000, occurred_at="2026-12-01T09:00:00", description="Альтеджіо підписка", counterparty="Альтеджіо", category_id=mat)
+    main.insert_tx(c0, account_id=till, kind="expense", amount=500000, occurred_at="2026-12-05T13:00:00", description="оплата", counterparty="ТОВ АЛТЕДЖІО ЮКРЕЙН", category_id=mat)
+    c0.commit()
+    assert ab.build(c0, "2026-12-05", client=object()) == "сьогодні без зауважень"
+    main.insert_tx(c0, account_id=till, kind="expense", amount=90000, occurred_at="2026-12-05T23:30:00", description="щось", category_id=mat)
+    c0.commit()
+    assert "🌙 Нічна касова витрата" in ab.build(c0, "2026-12-05", client=object())
