@@ -297,8 +297,24 @@ def cost_findings(con, day: str, client) -> list[str]:
 
 
 # ---------------------------------------------------------------- run
+def conflict_findings(con, day: str) -> list[str]:
+    """Complaints / conflicts with clients noted in the day's visit comments: master, service, reason (the comment)."""
+    from . import payrun
+    out = []
+    for c in payrun.visit_conflicts(con, day[:7], payrun.roster(con)):
+        if c["day"] != day:
+            continue
+        com = " ".join(c["comment"].split())
+        pay = f"оплачено {money(c['paid'])} із {money(c['first'])}"
+        if c["refused"]:
+            out.append(f"🙅 Клієнт відмовився платити: майстер {c['staff']} · {c['services'][:50]} · {pay} · причина: «{com[:160]}»")
+        else:
+            out.append(f"⚠️ Скарга/конфлікт із клієнтом: майстер {c['staff']} · {c['services'][:50]} · {pay} · причина: «{com[:160]}»")
+    return out
+
+
 def findings(con, day: str, client=None) -> tuple[list[str], list[str]]:
-    lines, warn = tx_findings(con, day), []
+    lines, warn = tx_findings(con, day) + conflict_findings(con, day), []
     try:
         lines += cost_findings(con, day, client or alteg.AltegClient())
     except Exception as e:                                       # payments are still reported when Alteg is down

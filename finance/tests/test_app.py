@@ -1543,3 +1543,12 @@ def test_audit_forward_button(client, monkeypatch):
     assert answers["bad"] == answers["overflow"] == "Повідомлення не знайдено"
     assert answers["next"] == "Переслано ✅"
     assert main.get_setting(c0, "audit_tg_offset") == "9"
+
+
+def test_audit_reports_client_conflicts_with_master_and_reason(client, monkeypatch):
+    ab = _audit_quiet(monkeypatch)
+    main.con.execute("INSERT INTO alteg_visits(record_id,day,staff_name,attendance,comment,first_cost,paid,zero_cost,services) VALUES(77,'2026-12-05','Іванов Іван',1,'Стрижка не сподобалася, тому переробляла Анастасія',55000,0,0,'Стрижка чоловіча 550→0')")
+    main.con.execute("INSERT INTO alteg_visits(record_id,day,staff_name,attendance,comment,first_cost,paid,zero_cost,services) VALUES(78,'2026-12-04','Іванов Іван',1,'скарга',55000,0,0,'x')")
+    main.con.commit()
+    text = ab.build(main.con, "2026-12-05", client=object())
+    assert "Скарга/конфлікт із клієнтом" in text and "Іванов" in text and "не сподобалася" in text and text.count("майстер") == 1
