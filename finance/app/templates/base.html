@@ -23,7 +23,7 @@
 <button type="button" class="burger" id="burger" aria-label="Меню" aria-expanded="false"><span></span><span></span><span></span>{% if ctl_open %}<em>{{ ctl_open }}</em>{% endif %}</button>
 </div></nav>{% endif %}
 <main>{% if flash %}<div class="flash">{{ flash }}</div>{% endif %}{% block body %}{% endblock %}</main>
-{% if user %}<div class="add"><a class="btn red" href="/transactions/new?kind=expense">− Витрата</a><a class="btn grn" href="/transactions/new?kind=income">+ Надходження</a><a class="btn blu" href="/transactions/new?kind=transfer">⇄ Переказ</a></div>{% endif %}
+{% if user %}<div class="add"><a class="btn red" href="/transactions/new?kind=expense">− Витрата</a><a class="btn grn" href="/transactions/new?kind=income">+ Надходження</a><a class="btn blu" href="/transactions/new?kind=transfer">⇄ Переказ</a>{% if user.role in ('owner','director') %}<a class="btn amb" href="/transactions/new?withdraw=1">↗ Виведення</a>{% endif %}</div>{% endif %}
 <script>(function(){var nav=document.getElementById('topnav');if(!nav)return;
 function closeAll(except){nav.querySelectorAll('.dd.open').forEach(function(d){if(d!==except){d.classList.remove('open');d.querySelector('.ddb').setAttribute('aria-expanded','false')}})}
 nav.addEventListener('click',function(e){var b=e.target.closest('.ddb');if(b){var d=b.parentNode,o=!d.classList.contains('open');closeAll(d);d.classList.toggle('open',o);b.setAttribute('aria-expanded',o?'true':'false');e.stopPropagation();return}

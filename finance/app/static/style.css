@@ -43,7 +43,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 .acc .nm{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.acc .tg{min-height:20px}.acc .tag{font-size:11px;padding:0 7px}
 .acc .sub{min-height:32px;font-size:12px;color:var(--mut);line-height:1.35}
 .acc .big{margin:2px 0;font-size:clamp(16px,12.5cqi,26px);letter-spacing:-.3px}
-.add .btn{color:#fff!important;background:var(--acc)}.add .btn.red{background:var(--out)}.add .btn.grn{background:var(--in)}.add .btn.blu{background:var(--acc)}
+.add .btn{color:#fff!important;background:var(--acc)}.add .btn.red{background:var(--out)}.add .btn.grn{background:var(--in)}.add .btn.blu{background:var(--acc)}.add .btn.amb{background:#b7791f}
 @media (max-width:700px){.add{left:12px;right:12px;justify-content:space-between}.add .btn{flex:1;text-align:center;padding:12px 6px;font-size:14px}}
 .presets a{display:inline-block;margin:0 6px 8px 0}
 

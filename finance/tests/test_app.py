@@ -1577,3 +1577,18 @@ def test_audit_scheduled_send_never_caps_conflicts(client, monkeypatch):
     assert len(items) == count + ab.MAX_LINES
     assert all(chat == "owner" and f"тестова причина {n}»" in text
                for n, (chat, text) in enumerate(items[:count]))
+
+
+def test_owner_withdrawal_button_and_category_is_not_a_business_expense(client):
+    page = client.get("/transactions").text
+    assert "↗ Виведення" in page and "/transactions/new?withdraw=1" in page
+    form = client.get("/transactions/new?withdraw=1").text
+    assert "Виведення з бізнесу" in form and "не витрата бізнесу" in form
+    cat_ = main.con.execute("SELECT id, exclude FROM categories WHERE name='Виведення грошей з бізнесу' AND kind='expense'").fetchone()
+    assert cat_ and cat_["exclude"] == 1                                   # reports show it separately, never as a cost
+    assert f'value="{cat_["id"]}" data-k="expense" selected' in form        # the category is preselected
+    till = accid("Каса салон")
+    before = main.pl.group_of("Виведення грошей з бізнесу", "expense", 1, "")
+    assert before == "nonpl"                                                # not an operating cost in the P&L
+    r = client.post("/transactions/new", data=dict(kind="expense", account_id=till, amount="1000", occurred_at="2026-12-07T12:00", description="виведення", category_id=cat_["id"]), follow_redirects=False)
+    assert r.status_code in (302, 303)

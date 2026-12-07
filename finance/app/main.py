@@ -642,8 +642,13 @@ def _tx_form_data(kind, account_id, to_account_id, amount, occurred_at, descript
 
 @app.get("/transactions/new", response_class=HTMLResponse)
 def tx_new(request: Request, kind: str = "expense", from_acc: int | None = None, to_acc: int | None = None,
-           desc: str = "", u=Depends(current_user)):
+           desc: str = "", withdraw: int = 0, u=Depends(current_user)):
     c = get_con()
+    wd_cat = None
+    if withdraw and not is_limited(u):            # owner's withdrawal: an expense-type record in its own category, not a business expense
+        kind = "expense"
+        r = c.execute("SELECT id FROM categories WHERE name=? AND kind='expense'", (drill.OWNER_CATEGORY,)).fetchone()
+        wd_cat = r["id"] if r else None
     ids = {r["name"]: r["id"] for r in c.execute("SELECT id,name FROM accounts WHERE active=1 AND kind!='credit'")}
 
     def find(word):
@@ -660,7 +665,7 @@ def tx_new(request: Request, kind: str = "expense", from_acc: int | None = None,
         presets = [p for p in presets if p[1] == till]
         from_acc = from_acc or till
     return render(request, "tx_form.html", u, t=None, kind=kind, history=[], presets=presets,
-                  pre=dict(from_acc=from_acc, to_acc=to_acc, desc=desc),
+                  pre=dict(from_acc=from_acc, to_acc=to_acc, desc=desc, cat=wd_cat), withdraw=bool(wd_cat),
                   default_dt=datetime.now(config.KYIV).strftime("%Y-%m-%dT%H:%M"), **L)
 
 

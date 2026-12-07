@@ -224,7 +224,7 @@ def seed(con):
 
 
 # Categories that move money but are not income/expense of the business (reports show them separately)
-EXCLUDED = [("Кредит", "income"), ("Кредит", "expense"), ("Застава", "income"), ("Застава", "expense")]
+EXCLUDED = [("Виведення грошей з бізнесу", "expense"), ("Кредит", "income"), ("Кредит", "expense"), ("Застава", "income"), ("Застава", "expense")]
 EXCLUDED_RULES = [  # (kind, pattern, category, priority)
     ("expense", "кошти забезпечення", "Застава", 8), ("income", "коштів-забезпечення", "Застава", 8),
     ("income", "повернення комунально-забезпечувального", "Застава", 8),
