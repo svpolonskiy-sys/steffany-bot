@@ -1588,6 +1588,7 @@ def test_owner_withdrawal_button_and_category_is_not_a_business_expense(client):
     assert "Виведення з бізнесу" in form and "не витрата бізнесу" in form
     assert form.count('<option value="income"') == 0 and form.count('<option value="transfer"') == 0      # one type only
     assert 'option value="expense" selected>Виведення грошей з бізнесу</option>' in form and "Автоматично" not in form
+    assert "(витрата)" not in form and "підберу автоматично" not in form                                  # no "expense" wording in the withdrawal form
     cat_ = main.con.execute("SELECT id, exclude FROM categories WHERE name='Виведення грошей з бізнесу' AND kind='expense'").fetchone()
     assert cat_ and cat_["exclude"] == 1                                   # reports show it separately, never as a cost
     assert f'value="{cat_["id"]}" data-k="expense" selected' in form        # the category is preselected
