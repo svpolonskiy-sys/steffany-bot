@@ -101,6 +101,17 @@ def _esv_sum(con, lo: date, hi: date) -> int:
     return tot
 
 
+OWNER_CATEGORY = "Виведення грошей з бізнесу"
+
+
+def draws(con, lo: date, hi: date) -> int:
+    """Owner's withdrawals in the period (kopecks): not a cost, they are paid out of the net profit."""
+    r = con.execute("SELECT COALESCE(SUM(t.amount),0) s FROM transactions t JOIN categories c ON c.id=t.category_id "
+                    "WHERE t.deleted_at IS NULL AND t.kind='expense' AND c.name=? AND substr(t.occurred_at,1,10) BETWEEN ? AND ?",
+                    (OWNER_CATEGORY, lo.isoformat(), hi.isoformat())).fetchone()
+    return r["s"]
+
+
 def compute(con, lo: date, hi: date, accrual: bool = False) -> dict:
     a, b = lo.isoformat() + "T00:00:00", hi.isoformat() + "T23:59:59"
     # ---- revenue from Alteg sales
@@ -219,7 +230,7 @@ def compute(con, lo: date, hi: date, accrual: bool = False) -> dict:
     return dict(services=services, goods=goods, gift=gift, other_income=other_income, sales=sales, oi=oi, revenue=revenue,
                 exp=exp, payroll_tax=payroll_tax, pay=pay, pay_mode=pay_mode, est_months=est_months, esv=esv, pit=pit,
                 paid_payroll=paid_payroll, compensated=payroll.compensation(con, lo, hi), pay_vs=ex["vs"], pay_comp=ex["comp"], pay_partial=ex["partial"], cogs=cogs, labour=labour, opex=opex, gross=gross,
-                contribution=contribution, ebitda=ebitda, interest=interest, tax=tax, net=net, nonpl=nonpl,
+                contribution=contribution, ebitda=ebitda, interest=interest, tax=tax, net=net, nonpl=nonpl, draws=draws(con, lo, hi),
                 n_pay=n_pay, cash_rev=cash_rev, card_rev=card_rev, days=days, capex=tot("capex"))
 
 
@@ -338,6 +349,8 @@ def build(con, d_from: str, d_to: str, accrual: bool = False) -> dict:
     add("Відсотки по кредитах (нараховані)", "interest")
     add("Податки (єдиний та інші, сплачені)", "tax")
     add("ЧИСТИЙ ПРИБУТОК", "net", kind="grand")
+    add("Виведення власника (не витрата: виплачується з чистого прибутку)", "draws", indent=1)
+    add("НЕРОЗПОДІЛЕНИЙ ПРИБУТОК (чистий прибуток − виведення)", amount=cur["net"] - cur["draws"], pamount=prev["net"] - prev["draws"], kind="total")
 
     memo = []
     if cur["gift"] or prev["gift"]:
@@ -348,6 +361,9 @@ def build(con, d_from: str, d_to: str, accrual: bool = False) -> dict:
         memo.append(("…з них компенсовано майстрами (колонка «Податки» зарплатної таблиці)", cur["compensated"]))
     if cur["capex"]:
         memo.append(("Обладнання (капітальні витрати, не в P&L)", cur["capex"]))
+    h0 = date.fromisoformat(config.HISTORY_START)
+    total = cur if lo <= h0 else compute(con, h0, hi, accrual)
+    memo.append((f"Нерозподілений прибуток, накопичений з {h0.strftime('%d.%m.%Y')} (можна вивести без перевищення прибутку)", total["net"] - total["draws"]))
     for (kind, name), v in sorted(cur["nonpl"].items(), key=lambda x: -x[1]):
         memo.append((f"{name} — {'надходження' if kind == 'income' else 'витрата'} (поза P&L)", v))
     nd = max(cur["days"], 1)

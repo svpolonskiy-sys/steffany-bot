@@ -8,7 +8,7 @@ import json
 import logging
 from datetime import date, datetime, timedelta
 
-from . import config, payroll
+from . import config, payroll, pl
 from .categorize import norm
 from .db import account_balances, now_local
 
@@ -143,6 +143,17 @@ def check_visits(con, today):
             yield _f(f"conflict:{c['rid']}", "visit", "high", f"Конфлікт із клієнтом: {c['staff']}, {_d(c['day'])}", _cap(txt), link, round(c["first"] * 100))
 
 
+def check_withdrawals(con, today):
+    """The owner may withdraw only net profit: warn when everything withdrawn since the start exceeds the accumulated net profit."""
+    lo = date.fromisoformat(config.HISTORY_START)
+    c = pl.compute(con, lo, today)
+    if c["draws"] > 0 and c["draws"] > max(c["net"], 0):
+        over = c["draws"] - max(c["net"], 0)
+        yield _f("draws:over", "susp", "high", f"Виведено більше за чистий прибуток: на {_m(over)}",
+                 f"З {lo.strftime('%d.%m.%Y')} чистий прибуток {_m(c['net'])}, виведено власником {_m(c['draws'])}. Виведення понад прибуток зменшує обіг, "
+                 f"тому на оплату зарплати, оренди й податків може не вистачити.", "/pl", over)
+
+
 def check_registrations(con):
     for r in con.execute("SELECT * FROM reg_requests WHERE status='pending'"):
         yield _f(f"reg:{r['id']}", "reg", "mid", f"Запит на реєстрацію: {r['name']}", f"{r['name']} ({r['phone']}, логін {r['login']}) просить доступ адміністратора. Підтвердіть або відхиліть у розділі «Користувачі».", "/users")
@@ -230,7 +241,7 @@ def detect(con, today=None):
     today = today or datetime.now(config.KYIV).date()
     out = []
     for fn in (lambda: check_payroll(con, today), lambda: check_duplicates(con), lambda: check_suspicious(con),
-               lambda: check_audit(con, today), lambda: check_accounts(con), lambda: check_visits(con, today), lambda: check_registrations(con), lambda: check_admin_deletes(con), lambda: check_director(con), lambda: check_system(con)):
+               lambda: check_audit(con, today), lambda: check_accounts(con), lambda: check_visits(con, today), lambda: check_withdrawals(con, today), lambda: check_registrations(con), lambda: check_admin_deletes(con), lambda: check_director(con), lambda: check_system(con)):
         try:
             out += list(fn())
         except Exception:

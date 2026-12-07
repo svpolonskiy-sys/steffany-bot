@@ -488,7 +488,9 @@ def test_pl_formulas(client):
     sep = pl.compute(main.con, __import__("datetime").date(2026, 9, 1), __import__("datetime").date(2026, 9, 30), accrual=True)
     assert sep["labour"] == 500000 + 100000
     rep = pl.build(main.con, "2026-10-01", "2026-10-31")
-    assert rep["lines"][-1]["label"] == "ЧИСТИЙ ПРИБУТОК" and rep["lines"][-1]["amount"] == c["net"]
+    net_i = next(i for i, l in enumerate(rep["lines"]) if l["label"] == "ЧИСТИЙ ПРИБУТОК")
+    assert rep["lines"][net_i]["amount"] == c["net"]
+    assert rep["lines"][net_i + 2]["label"].startswith("НЕРОЗПОДІЛЕНИЙ ПРИБУТОК") and rep["lines"][net_i + 2]["amount"] == c["net"]      # nothing withdrawn
     for u in ("/pl", "/pl?preset=prev_month&accrual=1", "/pl?date_from=2026-09-01&date_to=2026-10-31", "/categories"):
         assert client.get(u).status_code == 200, u
     assert client.get("/pl/export.xlsx").content[:2] == b"PK"
@@ -1594,3 +1596,18 @@ def test_owner_withdrawal_button_and_category_is_not_a_business_expense(client):
     assert before == "nonpl"                                                # not an operating cost in the P&L
     r = client.post("/transactions/new", data=dict(kind="expense", account_id=till, amount="1000", occurred_at="2026-12-07T12:00", description="виведення", category_id=cat_["id"]), follow_redirects=False)
     assert r.status_code in (302, 303)
+
+
+def test_withdrawals_are_paid_from_net_profit_not_a_cost(client):
+    from datetime import date
+    c0, till = main.con, accid("Каса салон")
+    cat_ = c0.execute("SELECT id FROM categories WHERE name='Виведення грошей з бізнесу' AND kind='expense'").fetchone()["id"]
+    main.insert_tx(c0, account_id=till, kind="expense", amount=700000, occurred_at="2026-10-10T12:00:00", description="виведення", category_id=cat_)
+    c0.commit()
+    c = main.pl.compute(c0, date(2026, 10, 1), date(2026, 10, 31))
+    assert c["draws"] == 700000 and c["opex"] == 0 and c["net"] == 0 + (c["revenue"] - c["cogs"] - c["labour"] - c["opex"] - c["interest"] - c["tax"])   # not a cost
+    rep = main.pl.build(c0, "2026-10-01", "2026-10-31")
+    lines = {l["label"].split(" (")[0]: l["amount"] for l in rep["lines"]}
+    assert lines["Виведення власника"] == 700000 and lines["НЕРОЗПОДІЛЕНИЙ ПРИБУТОК"] == c["net"] - 700000
+    found = list(main.control.check_withdrawals(c0, date(2026, 10, 31)))
+    assert found and found[0]["key"] == "draws:over" and found[0]["amount"] == 700000 - c["net"]      # withdrawn more than the profit -> warning
