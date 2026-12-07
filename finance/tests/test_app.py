@@ -1552,3 +1552,28 @@ def test_audit_reports_client_conflicts_with_master_and_reason(client, monkeypat
     main.con.commit()
     text = ab.build(main.con, "2026-12-05", client=object())
     assert "Скарга/конфлікт із клієнтом" in text and "Іванов" in text and "не сподобалася" in text and text.count("майстер") == 1
+
+
+def test_audit_scheduled_send_never_caps_conflicts(client, monkeypatch):
+    from app import sync
+    ab = _audit_quiet(monkeypatch)
+    c0 = main.con
+    count = ab.MAX_LINES + 2
+    for n in range(count):
+        c0.execute(
+            "INSERT INTO alteg_visits(record_id,day,staff_name,attendance,comment,first_cost,paid,zero_cost,services)"
+            " VALUES(?, '2026-12-05', 'Тестовий майстер', 1, ?, 55000, 0, 0, 'Тестова послуга')",
+            (1000 + n, f"скарга: тестова причина {n}"),
+        )
+    monkeypatch.setattr(ab, "tx_findings", lambda con, day: [f"фінанси {n}" for n in range(count)])
+    monkeypatch.setattr(ab, "credentials", lambda con: ("fake-test-token", "owner"))
+    monkeypatch.setattr(sync, "sync_all", lambda con: None)
+    sent, items = [], []
+    monkeypatch.setattr(ab, "send", lambda token, chat, text: sent.append((chat, text)))
+    monkeypatch.setattr(ab, "send_item", lambda con, token, chat, day, text: items.append((chat, text)))
+    assert ab.run_scheduled(c0, datetime(2026, 12, 5, 20, 31, tzinfo=config.KYIV))
+    assert sent == [("owner", f"🔎 Аудит 05.12.2026: зауважень {2 * count}"),
+                    ("owner", "…і ще 2 фінансових зауважень")]
+    assert len(items) == count + ab.MAX_LINES
+    assert all(chat == "owner" and f"тестова причина {n}»" in text
+               for n, (chat, text) in enumerate(items[:count]))

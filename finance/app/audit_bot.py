@@ -313,8 +313,10 @@ def conflict_findings(con, day: str) -> list[str]:
     return out
 
 
-def findings(con, day: str, client=None) -> tuple[list[str], list[str]]:
-    lines, warn = tx_findings(con, day) + conflict_findings(con, day), []
+def findings(con, day: str, client=None, *, include_conflicts=True) -> tuple[list[str], list[str]]:
+    lines, warn = tx_findings(con, day), []
+    if include_conflicts:
+        lines += conflict_findings(con, day)
     try:
         lines += cost_findings(con, day, client or alteg.AltegClient())
     except Exception as e:                                       # payments are still reported when Alteg is down
@@ -323,13 +325,19 @@ def findings(con, day: str, client=None) -> tuple[list[str], list[str]]:
     return lines, warn
 
 
+def delivery_findings(con, day: str, client=None) -> tuple[list[str], list[str], int, int]:
+    financial, warn = findings(con, day, client, include_conflicts=False)
+    conflicts = conflict_findings(con, day)
+    return conflicts + financial[:MAX_LINES], warn, len(financial) + len(conflicts), max(0, len(financial) - MAX_LINES)
+
+
 def build(con, day: str, client=None) -> str:
-    lines, warn = findings(con, day, client)
+    lines, warn, total, omitted = delivery_findings(con, day, client)
     d = f"{day[8:10]}.{day[5:7]}.{day[:4]}"
     if not lines and not warn:
         return CLEAN
-    body = lines[:MAX_LINES] + ([f"…і ще {len(lines) - MAX_LINES}"] if len(lines) > MAX_LINES else []) + warn
-    return f"🔎 Аудит {d}: зауважень {len(lines)}\n" + "\n".join(body)
+    body = lines + ([f"…і ще {omitted} фінансових зауважень"] if omitted else []) + warn
+    return f"🔎 Аудит {d}: зауважень {total}\n" + "\n".join(body)
 
 
 def run_scheduled(con, now: datetime | None = None) -> bool:
@@ -348,16 +356,16 @@ def run_scheduled(con, now: datetime | None = None) -> bool:
             sync.sync_all(con)                                   # fresh bank / Alteg data before looking
     except Exception:
         log.exception("audit: pre-sync failed")
-    lines, warn = findings(con, day)
+    lines, warn, total, omitted = delivery_findings(con, day)
     if not lines and not warn:
         send(token, chat, CLEAN)
     else:
         d = f"{day[8:10]}.{day[5:7]}.{day[:4]}"
-        send(token, chat, f"🔎 Аудит {d}: зауважень {len(lines)}")
-        for ln in lines[:MAX_LINES] + warn:
+        send(token, chat, f"🔎 Аудит {d}: зауважень {total}")
+        for ln in lines + warn:
             send_item(con, token, chat, day, ln)
-        if len(lines) > MAX_LINES:
-            send(token, chat, f"…і ще {len(lines) - MAX_LINES}")
+        if omitted:
+            send(token, chat, f"…і ще {omitted} фінансових зауважень")
     set_setting(con, "audit_day", day)
     return True
 
