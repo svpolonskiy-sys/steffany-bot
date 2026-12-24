@@ -139,6 +139,10 @@ def tx_findings(con, day: str) -> list[str]:
         if t["cn"] == "Інші витрати" and len((t["description"] or "").strip()) < 10 and t["amount"] >= 50_000:
             out.append(f"❓ Нечітке призначення: {time} · {t['an']} · −{uah(t['amount'])} · «{what[:40] or '—'}»")
             continue
+        # 2a) «вітрина» together with «в роботу»: one payment for two purposes - must be split by the manager/administrator
+        dlow = (t["description"] or "").lower()
+        if t["kind"] == "expense" and "вітрин" in dlow and re.search(r"в\s?роботу|матеріал|матерал", dlow):
+            out.append(f"✂️ Треба розділити витрату (вітрина + матеріал в роботу): {time} · {t['an']} · −{uah(t['amount'])} · «{what[:60]}» · розділити на «Товар на вітрину» і «Матеріал в роботу»")
         # 2b) illogical: category contradicts the purpose text
         low = ((t["description"] or "") + " " + (t["counterparty"] or "")).lower()
         if t["kind"] == "expense" and t["amount"] >= 100_000:
